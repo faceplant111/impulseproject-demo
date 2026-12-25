@@ -47,8 +47,9 @@ var listFilter = { q: '', status: 'all', debt: 'all', margin: 'all', branch: 'al
   var tasksData = null;
   var stockData = null;
   var docsData = null;
-  var cashData = null, payrollData = null, priceData = null;
-  var trashData = null;
+var cashData = null, payrollData = null, priceData = null;
+var trashData = null;
+var demoStore = null;
 var pendingPhotos = [];
   var chromeReady = false;
   var clientObjId = null;
@@ -73,6 +74,7 @@ var pendingPhotos = [];
 
   /* ---------------- API ---------------- */
   async function api(method, url, body) {
+    if (mode !== 'server') return demoApi(method, url, body);
     var res;
     try {
       res = await fetch(apiUrl(url), {
@@ -177,6 +179,154 @@ var pendingPhotos = [];
     if (!data || !Array.isArray(data.objects)) { data = seed(); lsSet(KEY, JSON.stringify(data)); }
     normalizeObjects();
     me = { id: 'demo', name: 'Демо', role: 'owner' }; company = { id: 'demo', name: 'Демо-компания' };
+  }
+  function demoStoreSave() { try { localStorage.setItem('impulse_demo_store_v1', JSON.stringify(demoStore)); } catch (e) {} }
+  function demoStoreInit() {
+    if (demoStore) return demoStore;
+    try { var saved = JSON.parse(localStorage.getItem('impulse_demo_store_v1') || 'null'); if (saved && Array.isArray(saved.tools) && saved.stock && Array.isArray(saved.stock.items)) { demoStore = saved; return demoStore; } } catch (e) {}
+    var o1 = data.objects[0] || null, o2 = data.objects[1] || o1;
+    var o1id = o1 && o1.id ? o1.id : '', o2id = o2 && o2.id ? o2.id : '';
+    var o1name = o1 && o1.name ? o1.name : '', o2name = o2 && o2.name ? o2.name : '';
+    var now = new Date().toISOString(), ago = function (d) { return new Date(Date.now() - d * 86400000).toISOString(); };
+    demoStore = {
+      tools: [
+        { id: 'dt01', name: 'Перфоратор Makita HR2470', serial: 'MK-2470', category: 'Электроинструмент', locationId: o1id, status: 'issued', holder: 'Сергей Ковальчук', dueCheck: '2027-04-12', note: '', history: [{ at: now, text: 'Выдан на объект «' + o1name + '» · Сергей Ковальчук', by: 'Демо' }] },
+        { id: 'dt02', name: 'Лазерный уровень Bosch GLL 3-80', serial: 'BG-380', category: 'Измерительный', locationId: o2id, status: 'issued', holder: 'Игорь Петров', dueCheck: '2027-02-20', note: '', history: [{ at: now, text: 'Выдан на объект «' + o2name + '» · Игорь Петров', by: 'Демо' }] },
+        { id: 'dt03', name: 'Шуруповёрт DeWALT DCD796', serial: 'DW-18', category: 'Электроинструмент', locationId: '', status: 'stock', holder: '', dueCheck: '2027-06-01', note: '', history: [{ at: now, text: 'В наличии на складе', by: 'Демо' }] },
+        { id: 'dt04', name: 'Сварочный инвертор Ресанта САИ-220', serial: 'RS-220', category: 'Сварка', locationId: '', status: 'repair', holder: '', dueCheck: '', note: '', history: [{ at: now, text: 'В ремонте', by: 'Демо' }] }
+      ],
+      stock: {
+        items: [
+          { id: 'ds01', name: 'Кабель ВВГнг 3×2,5', unit: 'м', qty: 850, price: 2.85 },
+          { id: 'ds02', name: 'Щиты распределительные', unit: 'шт', qty: 6, price: 4200 },
+          { id: 'ds03', name: 'Автоматы и УЗО', unit: 'компл', qty: 4, price: 30800 },
+          { id: 'ds04', name: 'Грунтовка глубокого проникновения', unit: 'л', qty: 60, price: 8.5 }
+        ],
+        movements: [
+          { id: 'dsm01', at: ago(2), type: 'in', itemId: 'ds01', itemName: 'Кабель ВВГнг 3×2,5', qty: 1000, unit: 'м', amount: 2850, objectName: '', objectId: '', by: 'Демо' },
+          { id: 'dsm02', at: ago(1), type: 'writeoff', itemId: 'ds01', itemName: 'Кабель ВВГнг 3×2,5', qty: 150, unit: 'м', amount: 427.5, objectName: o1name, objectId: o1id, by: 'Демо' },
+          { id: 'dsm03', at: ago(1), type: 'in', itemId: 'ds02', itemName: 'Щиты распределительные', qty: 6, unit: 'шт', amount: 25200, objectName: '', objectId: '', by: 'Демо' }
+        ]
+      },
+      tasks: [
+        { id: 'dk01', title: 'Проверить щитовую на 3 этаже', objectId: o1id, assignee: 'Сергей Ковальчук', due: '', status: 'doing', note: 'Демо-задача' },
+        { id: 'dk02', title: 'Заказать воздуховоды', objectId: o2id, assignee: 'Игорь Петров', due: '', status: 'new', note: '' }
+      ],
+      brigades: [{ id: 'db01', name: 'Бригада №1', leader: 'Сергей Ковальчук', headcount: 4, objectId: o1id }, { id: 'db02', name: 'Бригада №2', leader: 'Игорь Петров', headcount: 2, objectId: o2id }],
+      workers: [{ id: 'dw01', name: 'Сергей Ковальчук', role: 'Электромонтажник', phone: '+375 (29) 000-00-01', brigadeId: 'db01', qualification: '5 разряд' }, { id: 'dw02', name: 'Игорь Петров', role: 'Монтажник', phone: '+375 (29) 000-00-02', brigadeId: 'db02', qualification: '4 разряд' }],
+      docs: [{ id: 'dd01', title: 'Инструкция по охране труда на объекте', tag: 'Охрана труда', body: 'Перед началом работ проверьте инструмент и СИЗ. Работы на высоте — только со страховкой.', at: now, acks: [] }],
+      cashEntries: [
+        { id: 'dc01', type: 'in', category: 'Оплата заказчика', amount: 135000, date: ago(20).slice(0, 10), supplier: '', objectId: o1id, note: 'Аванс по договору' },
+        { id: 'dc02', type: 'out', category: 'Материалы', amount: 86000, date: ago(10).slice(0, 10), supplier: 'ЭлектроСнаб', objectId: o1id, note: 'Закупка материалов' }
+      ],
+      shifts: [], advances: [],
+      prices: [
+        { id: 'dp01', date: ago(12).slice(0, 10), name: 'Кабель ВВГнг 3×2,5', unit: 'м', price: 2.85, supplier: 'ЭлектроСнаб', note: 'Демо-цена' },
+        { id: 'dp02', date: ago(8).slice(0, 10), name: 'Щит распределительный', unit: 'шт', price: 4200, supplier: 'ЭлектроСнаб', note: '' }
+      ],
+      templates: [{ id: 'dtpl01', name: 'Электрика квартиры (демо)', builtin: true, contract: 0, stages: [{ name: 'Демонтаж и разметка' }, { name: 'Черновая электрика' }, { name: 'Чистовая и приёмка' }], materials: [{ name: 'Кабель ВВГнг 3×2,5', unit: 'м', qty: 300, price: 2.85 }], labor: [{ name: 'Бригада электриков', amount: 30000 }], tasks: [{ title: 'Проверить щитовую' }] }],
+      invites: [], apiKeys: []
+    };
+    demoStoreSave(); return demoStore;
+  }
+  function demoCashData() {
+    var entries = (demoStore.cashEntries || []).slice().sort(function (a, b2) { return String(b2.date || '').localeCompare(String(a.date || '')); });
+    var income = entries.filter(function (e) { return e.type === 'in'; }).reduce(function (s, e) { return s + n(e.amount); }, 0);
+    var expense = entries.filter(function (e) { return e.type !== 'in'; }).reduce(function (s, e) { return s + n(e.amount); }, 0);
+    return { entries: entries, income: income, expense: expense, balance: income - expense };
+  }
+  function demoApi(method, url, body) {
+    demoStoreInit();
+    var m = String(method || 'GET').toUpperCase(), path = String(url || '').split('?')[0], b = body || {};
+    if (m === 'GET') {
+      if (path === '/api/state') return { user: me, company: company, objects: data.objects, plan: null, notifUnread: 0, clientAcceptance: false, members: [], clientNotifications: [], weekly: null, paymentNotice: null, onboarding: onboarding || null };
+      if (path === '/api/tools') return { tools: demoStore.tools };
+      if (path === '/api/stock') return { items: demoStore.stock.items, movements: demoStore.stock.movements };
+      if (path === '/api/tasks') return { tasks: demoStore.tasks };
+      if (path === '/api/staff') return { brigades: demoStore.brigades, workers: demoStore.workers };
+      if (path === '/api/docs') return { docs: demoStore.docs };
+      if (path === '/api/cash') return demoCashData();
+      if (path === '/api/payroll') return { shifts: demoStore.shifts, advances: demoStore.advances, workers: demoStore.workers.map(function (w) { return { name: w.name }; }) };
+      if (path === '/api/prices') return { prices: demoStore.prices };
+      if (path === '/api/notifications') return { reminders: getReminders().map(function (r) { return (r.title ? r.title + ': ' : '') + (r.text || ''); }), events: [] };
+      if (path === '/api/templates') return { templates: demoStore.templates };
+      if (path === '/api/team') return { users: [{ id: 'demo', name: 'Демо', phone: '', role: 'owner' }], invites: demoStore.invites };
+      if (path === '/api/plan') return { current: { code: 'network', name: 'Сеть — демо', used: data.objects.length, limit: 100000, usersUsed: 1, users: 100000, until: '', expired: false, expiredPlan: '', daysLeft: null, refCode: 'DEMO', discountPct: 0 }, plans: [{ code: 'free', name: 'Бесплатный', limit: 1, users: 1, priceM: 0, priceY: 0, modules: ['core'] }, { code: 'brigade', name: 'Бригада', limit: 5, users: 10, priceM: 39, priceY: 31.2, perUser: true, modules: ['core', 'team', 'tasks', 'docs'] }, { code: 'company', name: 'Компания', limit: 15, users: 25, priceM: 690, priceY: 552, modules: ['core', 'team', 'tasks', 'docs', 'stock', 'tools'] }, { code: 'network', name: 'Сеть', limit: 100000, users: 100000, priceM: 1290, priceY: 1032, modules: ['core', 'team', 'tasks', 'docs', 'stock', 'tools', 'api'] }] };
+      if (path === '/api/invoices') return { invoices: [] };
+      if (path === '/api/apikeys') return { keys: demoStore.apiKeys };
+      if (path === '/api/audit') return { entries: [] };
+      if (path === '/api/trash') return { items: [] };
+      if (path === '/api/export') return { exportedAt: new Date().toISOString(), objects: data.objects };
+      return {};
+    }
+    if (m === 'POST') {
+      if (path === '/api/tools') {
+        if (!String(b.name || '').trim()) throw new Error('Укажите название инструмента');
+        var nt = { id: uid(), name: String(b.name).trim(), serial: String(b.serial || '').trim(), category: String(b.category || '').trim(), locationId: String(b.locationId || ''), status: 'stock', holder: '', dueCheck: String(b.dueCheck || ''), note: String(b.note || ''), history: [{ at: new Date().toISOString(), text: 'Добавлен на учёт', by: me.name }] };
+        demoStore.tools.push(nt); demoStoreSave(); return { tool: nt };
+      }
+      var tm = /^\/api\/tools\/([^/]+)\/action$/.exec(path);
+      if (tm) {
+        var tool = demoStore.tools.filter(function (x) { return x.id === tm[1]; })[0]; if (!tool) throw new Error('Инструмент не найден');
+        var act = String(b.action || ''), msg = '';
+        if (act === 'issue') { var target = data.objects.filter(function (o) { return o.id === String(b.objectId || b.locationId || ''); })[0]; if (!target) throw new Error('Укажите объект, на который выдан инструмент'); tool.status = 'issued'; tool.holder = String(b.holder || '').trim(); tool.locationId = target.id; msg = 'Выдан на объект «' + target.name + '»' + (tool.holder ? ' · ' + tool.holder : ''); }
+        else if (act === 'return') { tool.status = 'stock'; tool.holder = ''; tool.locationId = ''; msg = 'Возвращён на склад'; }
+        else if (act === 'repair') { tool.status = 'repair'; tool.holder = ''; tool.locationId = ''; msg = 'Отправлен в ремонт'; }
+        else if (act === 'writeoff') { tool.status = 'written'; tool.holder = ''; tool.locationId = ''; msg = 'Списан'; }
+        else if (act === 'restore') { tool.status = 'stock'; tool.holder = ''; tool.locationId = ''; msg = 'Возвращён в работу'; }
+        else throw new Error('Неизвестное действие');
+        tool.history = tool.history || []; tool.history.push({ at: new Date().toISOString(), text: msg, by: me.name }); demoStoreSave(); return { tool: tool };
+      }
+      if (path === '/api/tasks') { var task = { id: uid(), title: String(b.title || '').trim(), objectId: String(b.objectId || ''), assignee: String(b.assignee || ''), due: String(b.due || ''), status: 'new', note: '', createdAt: new Date().toISOString() }; if (!task.title) throw new Error('Укажите задачу'); demoStore.tasks.push(task); demoStoreSave(); return { task: task }; }
+      var tsm = /^\/api\/tasks\/([^/]+)\/status$/.exec(path);
+      if (tsm) { var et = demoStore.tasks.filter(function (x) { return x.id === tsm[1]; })[0]; if (et) { et.status = String(b.status || 'new'); demoStoreSave(); return { task: et }; } return { ok: true }; }
+      if (path === '/api/stock/in') {
+        var qty = n(b.qty), price = n(b.price), unit = String(b.unit || 'шт'), iname = String(b.name || '').trim(); if (!iname || qty <= 0) throw new Error('Укажите материал и количество');
+        var item = demoStore.stock.items.filter(function (x) { return String(x.name).toLowerCase() === iname.toLowerCase(); })[0];
+        if (item) { item.qty = n(item.qty) + qty; if (price) item.price = price; item.unit = unit; }
+        else { item = { id: uid(), name: iname, unit: unit, qty: qty, price: price }; demoStore.stock.items.push(item); }
+        demoStore.stock.movements.unshift({ id: uid(), at: new Date().toISOString(), type: 'in', itemId: item.id, itemName: item.name, qty: qty, unit: unit, amount: qty * item.price, objectName: '', objectId: '', by: me.name });
+        demoStoreSave(); return { item: item };
+      }
+      if (path === '/api/stock/writeoff') {
+        var si = demoStore.stock.items.filter(function (x) { return x.id === String(b.itemId || ''); })[0]; var so = data.objects.filter(function (o) { return o.id === String(b.objectId || ''); })[0]; var sq = n(b.qty);
+        if (!si || sq <= 0) throw new Error('Выберите материал и количество'); if (!so) throw new Error('Выберите объект'); if (sq > n(si.qty)) throw new Error('На складе недостаточно материала');
+        si.qty = n(si.qty) - sq; demoStore.stock.movements.unshift({ id: uid(), at: new Date().toISOString(), type: 'writeoff', itemId: si.id, itemName: si.name, qty: sq, unit: si.unit || '', amount: sq * n(si.price), objectName: so.name, objectId: so.id, by: me.name });
+        so.materials = so.materials || []; so.materials.push({ id: uid(), name: si.name, qty: sq, price: n(si.price), stageId: '' }); try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} demoStoreSave(); return { item: si, object: so };
+      }
+      if (path === '/api/stock/defect') {
+        var df = demoStore.stock.items.filter(function (x) { return x.id === String(b.itemId || ''); })[0]; var dq = n(b.qty); if (!df || dq <= 0) throw new Error('Укажите количество'); if (dq > n(df.qty)) throw new Error('На складе недостаточно материала');
+        df.qty = n(df.qty) - dq; demoStore.stock.movements.unshift({ id: uid(), at: new Date().toISOString(), type: 'defect', itemId: df.id, itemName: df.name, qty: dq, unit: df.unit || '', amount: dq * n(df.price), objectName: '', objectId: '', by: me.name }); demoStoreSave(); return { item: df };
+      }
+      if (path === '/api/docs') { var doc = { id: uid(), title: String(b.title || '').trim(), tag: String(b.tag || 'Прочее'), body: String(b.body || ''), at: new Date().toISOString(), acks: [] }; if (!doc.title) throw new Error('Укажите название'); demoStore.docs.push(doc); demoStoreSave(); return { doc: doc }; }
+      var dack = /^\/api\/docs\/([^/]+)\/ack$/.exec(path);
+      if (dack) { var dd = demoStore.docs.filter(function (x) { return x.id === dack[1]; })[0]; if (dd) { dd.acks = dd.acks || []; if (!dd.acks.some(function (a) { return a.userId === me.id; })) dd.acks.push({ userId: me.id, at: new Date().toISOString() }); demoStoreSave(); } return { ok: true }; }
+      if (path === '/api/cash') { var ce = { id: uid(), type: String(b.type || 'out'), category: String(b.category || '').trim(), amount: n(b.amount), date: String(b.date || new Date().toISOString().slice(0, 10)), supplier: String(b.supplier || ''), objectId: String(b.objectId || ''), note: String(b.note || '') }; if (!ce.category || ce.amount <= 0) throw new Error('Укажите статью и сумму'); demoStore.cashEntries.push(ce); demoStoreSave(); return { entry: ce }; }
+      if (path === '/api/payroll/shifts') { var sh = { id: uid(), date: String(b.date || ''), workerName: String(b.workerName || ''), kind: String(b.kind || 'hour'), hours: n(b.hours), rate: n(b.rate), amount: n(b.amount) || n(b.hours) * n(b.rate), note: String(b.note || '') }; demoStore.shifts.push(sh); demoStoreSave(); return { shift: sh }; }
+      if (path === '/api/payroll/advances') { var ad = { id: uid(), date: String(b.date || ''), workerName: String(b.workerName || ''), amount: n(b.amount), note: String(b.note || '') }; demoStore.advances.push(ad); demoStoreSave(); return { advance: ad }; }
+      if (path === '/api/prices') { var pr = { id: uid(), date: String(b.date || ''), name: String(b.name || ''), unit: String(b.unit || 'шт'), price: n(b.price), supplier: String(b.supplier || ''), note: String(b.note || '') }; demoStore.prices.push(pr); demoStoreSave(); return { price: pr }; }
+      if (path === '/api/apikeys') { var ak = { id: uid(), name: String(b.name || ''), key: 'imp_demo_' + uid(), createdAt: new Date().toISOString(), lastUsed: null }; demoStore.apiKeys.push(ak); demoStoreSave(); return { key: ak }; }
+      if (path === '/api/templates/use') { var tt = demoStore.templates.filter(function (x) { return x.id === b.templateId; })[0]; if (!tt) throw new Error('Шаблон не найден'); var no = { id: uid(), name: String(b.name || tt.name), client: String(b.client || ''), contract: n(b.contract), status: 'work', created: new Date().toLocaleDateString('ru-RU'), materials: (tt.materials || []).map(function (m) { return { id: uid(), name: m.name, qty: n(m.qty), price: n(m.price), stageId: '' }; }), labor: (tt.labor || []).map(function (l) { return { id: uid(), name: l.name, amount: n(l.amount), stageId: '' }; }), payments: [], photos: [], stages: (tt.stages || []).map(function (s) { return { id: uid(), name: s.name, status: 'todo', budget: 0 }; }) }; data.objects.unshift(no); var tc = (tt.tasks || []).length; (tt.tasks || []).forEach(function (x) { demoStore.tasks.push({ id: uid(), title: x.title || 'Задача из шаблона', objectId: no.id, assignee: '', due: '', status: 'new', note: '' }); }); try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} demoStoreSave(); return { object: no, tasksCreated: tc }; }
+      if (path === '/api/templates') { var ntpl = { id: uid(), name: String(b.name || 'Шаблон'), contract: n(b.contract), stages: b.stages || [], materials: b.materials || [], labor: b.labor || [], tasks: b.tasks || [] }; demoStore.templates.push(ntpl); demoStoreSave(); return { template: ntpl }; }
+      if (path === '/api/invites') { var code = 'DEMO' + String(Math.floor(Math.random() * 9000) + 1000); demoStore.invites.push({ code: code, role: String(b.role || 'foreman') }); demoStoreSave(); return { invite: { code: code } }; }
+      if (path === '/api/notifications/read') return { ok: true };
+      return { ok: true };
+    }
+    if (m === 'DELETE') {
+      var elim = function (arr, id) { return arr.filter(function (x) { return x.id !== id; }); };
+      var dm; if ((dm = /^\/api\/tools\/([^/]+)$/.exec(path))) { demoStore.tools = elim(demoStore.tools, dm[1]); demoStoreSave(); return { ok: true }; }
+      if ((dm = /^\/api\/docs\/([^/]+)$/.exec(path))) { demoStore.docs = elim(demoStore.docs, dm[1]); demoStoreSave(); return { ok: true }; }
+      if ((dm = /^\/api\/cash\/([^/]+)$/.exec(path))) { demoStore.cashEntries = elim(demoStore.cashEntries, dm[1]); demoStoreSave(); return { ok: true }; }
+      if ((dm = /^\/api\/payroll\/shifts\/([^/]+)$/.exec(path))) { demoStore.shifts = elim(demoStore.shifts, dm[1]); demoStoreSave(); return { ok: true }; }
+      if ((dm = /^\/api\/payroll\/advances\/([^/]+)$/.exec(path))) { demoStore.advances = elim(demoStore.advances, dm[1]); demoStoreSave(); return { ok: true }; }
+      if ((dm = /^\/api\/prices\/([^/]+)$/.exec(path))) { demoStore.prices = elim(demoStore.prices, dm[1]); demoStoreSave(); return { ok: true }; }
+      if ((dm = /^\/api\/apikeys\/([^/]+)$/.exec(path))) { demoStore.apiKeys = elim(demoStore.apiKeys, dm[1]); demoStoreSave(); return { ok: true }; }
+      if ((dm = /^\/api\/templates\/([^/]+)$/.exec(path))) { demoStore.templates = elim(demoStore.templates, dm[1]); demoStoreSave(); return { ok: true }; }
+      if ((dm = /^\/api\/tasks\/([^/]+)$/.exec(path))) { demoStore.tasks = elim(demoStore.tasks, dm[1]); demoStoreSave(); return { ok: true }; }
+      if ((dm = /^\/api\/invites\/([^/]+)$/.exec(path))) { demoStore.invites = demoStore.invites.filter(function (x) { return x.code !== dm[1]; }); demoStoreSave(); return { ok: true }; }
+      return { ok: true };
+    }
+    return { ok: true };
   }
   function stagesDone(o) { return (o.stages || []).filter(function (s) { return s.status === 'done'; }).length; }
   function today0() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
