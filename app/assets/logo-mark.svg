@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="IMPULSE PROJECT">
+  <rect width="64" height="64" rx="14" fill="#0B0C0E"/>
+  <circle cx="52.5" cy="16.5" r="8.5" fill="#D9FF3F"/>
+  <rect x="11" y="31" width="14" height="24" rx="1.2" fill="#F2F0EA"/>
+  <rect x="30" y="15" width="19" height="40" rx="1.2" fill="#FFFFFF"/>
+  <rect x="38.4" y="8.5" width="2.2" height="7" fill="#FFFFFF"/>
+  <g fill="#0B0C0E">
+    <rect x="14.2" y="35" width="3" height="2.6" rx="0.4"/><rect x="19.6" y="35" width="3" height="2.6" rx="0.4"/>
+    <rect x="14.2" y="40" width="3" height="2.6" rx="0.4"/><rect x="19.6" y="40" width="3" height="2.6" rx="0.4"/>
+    <rect x="14.2" y="45" width="3" height="2.6" rx="0.4"/><rect x="19.6" y="45" width="3" height="2.6" rx="0.4"/>
+    <rect x="14.2" y="50" width="3" height="2.6" rx="0.4"/><rect x="19.6" y="50" width="3" height="2.6" rx="0.4"/>
+    <rect x="33.2" y="20.5" width="2.9" height="2.6" rx="0.4"/><rect x="38.4" y="20.5" width="2.9" height="2.6" rx="0.4"/><rect x="43.6" y="20.5" width="2.9" height="2.6" rx="0.4"/>
+    <rect x="33.2" y="26" width="2.9" height="2.6" rx="0.4"/><rect x="38.4" y="26" width="2.9" height="2.6" rx="0.4"/><rect x="43.6" y="26" width="2.9" height="2.6" rx="0.4"/>
+    <rect x="33.2" y="31.5" width="2.9" height="2.6" rx="0.4"/><rect x="38.4" y="31.5" width="2.9" height="2.6" rx="0.4"/><rect x="43.6" y="31.5" width="2.9" height="2.6" rx="0.4"/>
+    <rect x="33.2" y="37" width="2.9" height="2.6" rx="0.4"/><rect x="38.4" y="37" width="2.9" height="2.6" rx="0.4"/><rect x="43.6" y="37" width="2.9" height="2.6" rx="0.4"/>
+    <rect x="33.2" y="42.5" width="2.9" height="2.6" rx="0.4"/><rect x="38.4" y="42.5" width="2.9" height="2.6" rx="0.4"/><rect x="43.6" y="42.5" width="2.9" height="2.6" rx="0.4"/>
+    <rect x="33.2" y="48" width="2.9" height="2.6" rx="0.4"/><rect x="38.4" y="48" width="2.9" height="2.6" rx="0.4"/><rect x="43.6" y="48" width="2.9" height="2.6" rx="0.4"/>
+  </g>
+</svg>

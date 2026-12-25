@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impulse Project — простая программа, которая считает, сколько заработал каждый объект</title>
+<meta name="description" content="Impulse Project — простая программа для монтажных и отделочных фирм Беларуси. Считает, сколько денег осталось с каждого объекта: смета, материалы, бригада, оплаты.">
+<link rel="canonical" href="https://impulseproject.by/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Impulse Project">
+<meta property="og:title" content="Impulse Project — сколько заработал каждый объект">
+<meta property="og:description" content="Простая программа: смета, материалы, бригада и оплаты в одном месте. Сколько осталось с объекта — видно до сдачи.">
+<meta property="og:image" content="https://impulseproject.by/assets/og-image.png">
+<meta property="og:url" content="https://impulseproject.by/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#06182A">
+<script>document.documentElement.classList.add('js');</script>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="style.css?v=20">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="floorplan" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#62D9FF" stroke-linecap="square" stroke-linejoin="miter">
+<g stroke-width="1" opacity=".6">
+<path d="M180 70 H1020 M180 64 V76 M600 64 V76 M1020 64 V76"/>
+<path d="M180 86 H1020 M180 80 V92 M600 80 V92 M1020 80 V92"/>
+<path d="M110 140 V800 M104 140 H116 M104 500 H116 M104 800 H116"/>
+<path d="M84 140 V800 M78 140 H90 M78 800 H90"/>
+</g>
+<text x="390" y="62" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85">4 200</text>
+<text x="810" y="62" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85">4 200</text>
+<text x="390" y="78" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85">4 200</text>
+<text x="810" y="78" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85">4 200</text>
+<text x="600" y="58" font-family="monospace" font-size="14" font-weight="normal" letter-spacing="1.6" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85">8 400</text>
+<text x="96" y="320" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85" transform="rotate(-90 96 320)">3 600</text>
+<text x="96" y="650" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85" transform="rotate(-90 96 650)">3 000</text>
+<text x="70" y="470" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85" transform="rotate(-90 70 470)">6 600</text>
+<circle cx="180" cy="112" r="15" stroke-width="1.3" opacity=".8"/>
+<text x="180" y="116.5" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.95">А</text>
+<circle cx="1020" cy="112" r="15" stroke-width="1.3" opacity=".8"/>
+<text x="1020" y="116.5" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.95">Б</text>
+<circle cx="140" cy="140" r="15" stroke-width="1.3" opacity=".8"/>
+<text x="140" y="144.5" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.95">1</text>
+<circle cx="140" cy="800" r="15" stroke-width="1.3" opacity=".8"/>
+<text x="140" y="804.5" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.95">2</text>
+<g stroke-width="16" stroke-linecap="butt">
+<path d="M180 140 H1020 M180 140 V800 M1020 140 V800 M180 800 H900 M980 800 H1020"/>
+</g>
+<g stroke-width="10" stroke-linecap="butt">
+<path d="M600 140 V270 M600 340 V690 M600 750 V800"/>
+<path d="M180 500 H300 M370 500 H600"/>
+<path d="M600 470 H920 M990 470 H1020"/>
+<path d="M830 470 V600 M830 660 V800"/>
+<path d="M830 140 V250 M830 310 V470"/>
+</g>
+<rect x="250" y="132" width="110" height="16" fill="#06182A" stroke="#62D9FF" stroke-width="1.5"/>
+<path d="M250 140 H360" stroke-width="1" opacity=".8"/>
+<rect x="690" y="132" width="110" height="16" fill="#06182A" stroke="#62D9FF" stroke-width="1.5"/>
+<path d="M690 140 H800" stroke-width="1" opacity=".8"/>
+<rect x="870" y="132" width="90" height="16" fill="#06182A" stroke="#62D9FF" stroke-width="1.5"/>
+<path d="M870 140 H960" stroke-width="1" opacity=".8"/>
+<rect x="260" y="792" width="120" height="16" fill="#06182A" stroke="#62D9FF" stroke-width="1.5"/>
+<path d="M260 800 H380" stroke-width="1" opacity=".8"/>
+<rect x="620" y="792" width="120" height="16" fill="#06182A" stroke="#62D9FF" stroke-width="1.5"/>
+<path d="M620 800 H740" stroke-width="1" opacity=".8"/>
+<rect x="172" y="230" width="16" height="100" fill="#06182A" stroke="#62D9FF" stroke-width="1.5"/>
+<path d="M180 230 V330" stroke-width="1" opacity=".8"/>
+<rect x="172" y="560" width="16" height="100" fill="#06182A" stroke="#62D9FF" stroke-width="1.5"/>
+<path d="M180 560 V660" stroke-width="1" opacity=".8"/>
+<rect x="1012" y="210" width="16" height="100" fill="#06182A" stroke="#62D9FF" stroke-width="1.5"/>
+<path d="M1020 210 V310" stroke-width="1" opacity=".8"/>
+<rect x="1012" y="520" width="16" height="120" fill="#06182A" stroke="#62D9FF" stroke-width="1.5"/>
+<path d="M1020 520 V640" stroke-width="1" opacity=".8"/>
+<g stroke-width="1.3" opacity=".9">
+<path d="M600 340 H670 M600 270 A70 70 0 0 1 670 340"/>
+<path d="M300 500 V430 M370 500 A70 70 0 0 0 300 430"/>
+<path d="M600 750 H660 M600 690 A60 60 0 0 1 660 750"/>
+<path d="M920 470 V400 M990 470 A70 70 0 0 0 920 400"/>
+<path d="M830 660 H890 M830 600 A60 60 0 0 1 890 660"/>
+<path d="M830 310 H890 M830 250 A60 60 0 0 1 890 310"/>
+<path d="M900 800 V720 M980 800 A80 80 0 0 0 900 720"/>
+</g>
+<g stroke-width="1.2" opacity=".8">
+<rect x="215" y="185" width="190" height="62" rx="4"/><path d="M215 202 H405 M278 185 V247 M341 185 V247"/>
+<rect x="275" y="300" width="110" height="55" rx="3"/>
+<rect x="215" y="430" width="180" height="10"/>
+<rect x="205" y="560" width="250" height="52"/><rect x="205" y="560" width="52" height="190"/>
+<circle cx="300" cy="586" r="15"/><circle cx="300" cy="586" r="2"/>
+<rect x="372" y="562" width="62" height="48"/><circle cx="388" cy="576" r="6"/><circle cx="418" cy="576" r="6"/><circle cx="388" cy="597" r="6"/><circle cx="418" cy="597" r="6"/>
+<rect x="330" y="668" width="130" height="62" rx="3"/>
+<rect x="640" y="168" width="142" height="190" rx="4"/><rect x="648" y="176" width="54" height="26" rx="2"/><rect x="720" y="176" width="54" height="26" rx="2"/><path d="M640 216 H782"/>
+<rect x="640" y="398" width="110" height="40"/>
+<rect x="860" y="168" width="132" height="56"/><circle cx="926" cy="262" r="18"/>
+<rect x="860" y="400" width="132" height="36"/>
+<rect x="624" y="500" width="70" height="130" rx="14"/>
+<ellipse cx="662" cy="696" rx="22" ry="30"/><rect x="648" y="664" width="28" height="14"/>
+<circle cx="778" cy="540" r="19"/>
+<rect x="758" y="668" width="52" height="56" rx="3"/><circle cx="784" cy="696" r="15"/>
+<rect x="850" y="490" width="142" height="36"/>
+<rect x="940" y="700" width="56" height="40" rx="3"/>
+</g>
+<rect x="850" y="560" width="36" height="26" fill="#06182A" stroke="#62D9FF" stroke-width="1.4"/>
+<path d="M850 586 L886 560" stroke="#62D9FF" stroke-width="1.2"/>
+<g stroke-width="1.4">
+<circle cx="390" cy="350" r="11"/><path d="M384 350 H396 M390 344 V356"/>
+<circle cx="300" cy="620" r="11"/><path d="M294 620 H306 M300 614 V626"/>
+<circle cx="715" cy="330" r="11"/><path d="M709 330 H721 M715 324 V336"/>
+<circle cx="930" cy="330" r="11"/><path d="M924 330 H936 M930 324 V336"/>
+<circle cx="700" cy="640" r="11"/><path d="M694 640 H706 M700 634 V646"/>
+<circle cx="935" cy="640" r="11"/><path d="M929 640 H941 M935 634 V646"/>
+</g>
+<g stroke-width="1" stroke-dasharray="4 6" opacity=".5">
+<path d="M868 573 L390 350"/>
+<path d="M868 573 L300 620"/>
+<path d="M868 573 L715 330"/>
+<path d="M868 573 L930 330"/>
+<path d="M868 573 L700 640"/>
+<path d="M868 573 L935 640"/>
+</g>
+<g stroke-width="1.2" opacity=".85">
+<circle cx="230" cy="152" r="4"/><path d="M227 144 V149 M233 144 V149"/>
+<circle cx="470" cy="152" r="4"/><path d="M467 144 V149 M473 144 V149"/>
+<circle cx="240" cy="488" r="4"/><path d="M237 480 V485 M243 480 V485"/>
+<circle cx="550" cy="488" r="4"/><path d="M547 480 V485 M553 480 V485"/>
+<circle cx="612" cy="210" r="4"/><path d="M609 202 V207 M615 202 V207"/>
+<circle cx="612" cy="430" r="4"/><path d="M609 422 V427 M615 422 V427"/>
+<circle cx="820" cy="180" r="4"/><path d="M817 172 V177 M823 172 V177"/>
+<circle cx="830" cy="520" r="4"/><path d="M827 512 V517 M833 512 V517"/>
+<circle cx="905" cy="470" r="4"/><path d="M902 462 V467 M908 462 V467"/>
+<circle cx="1015" cy="760" r="4"/><path d="M1012 752 V757 M1018 752 V757"/>
+<circle cx="1012" cy="180" r="4"/><path d="M1009 172 V177 M1015 172 V177"/>
+</g>
+<text x="390" y="486" font-family="monospace" font-size="15" font-weight="normal" letter-spacing="2.4" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85">ГОСТИНАЯ</text>
+<text x="430" y="786" font-family="monospace" font-size="15" font-weight="normal" letter-spacing="2.4" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85">КУХНЯ</text>
+<text x="715" y="456" font-family="monospace" font-size="15" font-weight="normal" letter-spacing="2.4" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85">СПАЛЬНЯ</text>
+<text x="930" y="458" font-family="monospace" font-size="15" font-weight="normal" letter-spacing="2.4" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85">КАБИНЕТ</text>
+<text x="700" y="780" font-family="monospace" font-size="15" font-weight="normal" letter-spacing="2.4" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85">САНУЗЕЛ</text>
+<text x="930" y="786" font-family="monospace" font-size="15" font-weight="normal" letter-spacing="2.4" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85">ПРИХОЖАЯ</text>
+<text x="867" y="606" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.85">ЩР</text>
+<g stroke-width="1" opacity=".65">
+<rect x="1100" y="140" width="470" height="250"/>
+<path d="M1100 180 H1570"/>
+</g>
+<text x="1120" y="168" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="2" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.85">УСЛОВНЫЕ ОБОЗНАЧЕНИЯ</text>
+<circle cx="1140" cy="210" r="10" stroke-width="1.3"/><path d="M1134 210 H1146 M1140 200 V220" stroke-width="1.3"/>
+<text x="1176" y="214" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="1.6" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.8">СВЕТИЛЬНИК</text>
+<circle cx="1140" cy="244" r="4" stroke-width="1.2"/><path d="M1137 236 V241 M1143 236 V241" stroke-width="1.2"/>
+<text x="1176" y="248" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="1.6" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.8">РОЗЕТКА</text>
+<path d="M1120 278 H1160" stroke-dasharray="4 5" stroke-width="1.2"/>
+<text x="1176" y="282" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="1.6" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.8">ТРАССА</text>
+<rect x="1124" y="300" width="32" height="22" stroke-width="1.3"/><path d="M1124 322 L1156 300" stroke-width="1.1"/>
+<text x="1176" y="316" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="1.6" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.8">ЩИТОК ЩР</text>
+<path d="M1120 346 H1160" stroke-dasharray="4 5" stroke-width="1.2"/>
+<text x="1176" y="350" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="1.6" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.8">ДВЕРЬ / ПРОЁМ</text>
+<text x="1120" y="375" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="2" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.7">М 1:100</text>
+<g stroke-width="1.2" opacity=".8">
+<rect x="1100" y="690" width="470" height="270"/>
+<path d="M1100 740 H1570 M1100 786 H1570 M1100 832 H1570 M1100 878 H1570 M1100 922 H1570"/>
+<path d="M1320 786 V922"/>
+</g>
+<text x="1120" y="723" font-family="sans-serif" font-size="22" font-weight="bold" letter-spacing="1.5" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.95">IMPULSE PROJECT</text>
+<text x="1120" y="770" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.85">ПЛАН ОБЪЕКТА № 12 · КВАРТИРА</text>
+<text x="1120" y="816" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="1.2" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.8">СТАДИЯ: П</text>
+<text x="1340" y="816" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="1.2" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.8">ЛИСТ 01</text>
+<text x="1120" y="862" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="1.2" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.8">МАСШТАБ 1:100</text>
+<text x="1340" y="862" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="1.2" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.8">РЕВ. 1.0</text>
+<text x="1120" y="906" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="1.2" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.8">ДАТА: 12.2026</text>
+<text x="1340" y="906" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="1.0" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.8">РАЗРАБОТАЛ: IMPULSE</text>
+<text x="1120" y="948" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="2" text-anchor="start" fill="#62D9FF" stroke="none" opacity="0.7">IMPULSEPROJECT.BY</text>
+<g stroke-width="1.3" opacity=".85">
+<circle cx="1510" cy="520" r="26"/>
+<path d="M1510 488 V552 M1498 506 L1510 486 L1522 506"/>
+</g>
+<text x="1510" y="568" font-family="monospace" font-size="13" font-weight="normal" letter-spacing="1.2" text-anchor="middle" fill="#62D9FF" stroke="none" opacity="0.9">С</text>
+</g></symbol></svg>
+<svg class="plan-bg" aria-hidden="true" focusable="false"><use href="#floorplan"></use></svg>
+
+<header class="site-header" id="siteHeader">
+  <div class="wrap header-in">
+    <a class="brand" href="index.html" aria-label="Impulse Project — на главную">
+      <img class="brand-mark" src="assets/logo-mark.svg" alt="">
+      <span class="brand-word">Impulse <b>Project</b></span>
+    </a>
+    <nav class="nav-links" aria-label="Разделы">
+      <a href="#what">Что мы делаем</a>
+      <a href="#help">Что это даёт</a>
+      <a href="#problem">Проблема</a>
+      <a href="#interface">Как выглядит</a>
+      <a href="#calc">Посчитать</a>
+      <a href="#pricing">Цены</a>
+      <a href="about.html">О компании</a>
+      <a href="contacts.html">Контакты</a>
+    </nav>
+    <a class="btn btn-cyan btn-sm" href="#pilot">Попробовать</a>
+    <a class="btn btn-outline btn-sm" href="../app/index.html" style="margin-left:8px">Личный кабинет</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <svg class="hero-plan" aria-hidden="true" focusable="false"><use href="#floorplan"></use></svg>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <div class="kicker">Лист 01 · для монтажных и отделочных фирм Беларуси</div>
+        <h1>Сколько зарабатывает объект — <span class="hl">видно до сдачи</span></h1>
+        <p class="hero-sub">Impulse Project — простая программа для монтажных и отделочных фирм. Она считает, сколько денег осталось с каждого объекта: что заплатил заказчик, сколько ушло на материалы и сколько — мастерам.</p>
+        <div class="hero-cta">
+          <a class="btn btn-cyan btn-lg" href="#pilot">Попробовать бесплатно</a>
+          <a class="btn btn-outline btn-lg" href="../app/index.html">Личный кабинет</a>
+        </div>
+        <ul class="hero-facts">
+          <li>Первый месяц бесплатно</li>
+          <li>Запуск за один день</li>
+          <li>Данные в Беларуси</li>
+        </ul>
+      </div>
+
+      <aside class="diagram" aria-hidden="true">
+        <b></b>
+        <div class="dlabel">Как считается · объект «Северный»</div>
+        <div class="nodes">
+          <div class="node">ЗАКАЗЧИК ПЛАТИТ<b>420 000</b></div>
+          <div class="node">МАТЕРИАЛЫ<b>− 86 000</b></div>
+          <div class="node">БРИГАДА<b>− 93 000</b></div>
+        </div>
+        <div class="arrow">↓</div>
+        <div class="result"><span>Осталось фирме</span><b>241 000<i>BYN · 57%</i></b></div>
+      </aside>
+    </div>
+    <div class="wrap">
+      <div class="hero-strip"><span>Лист 01 · общие данные</span><span>М 1:100 · рев. 1.0 · Минск</span></div>
+    </div>
+  </section>
+
+  <!-- ============ MARQUEE ============ -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <div class="marquee-group">
+        <span>Сколько осталось с объекта</span><span>Материалы</span><span>Бригада</span><span>Фотоотчёт</span><span>Фото пачкой</span><span>Долги заказчиков</span><span>Уведомления</span><span>Шаблоны</span><span>Инструменты</span><span>Меню всегда под рукой</span><span>Светлая тема</span><span>Обучение новичков</span><span>Первый месяц бесплатно</span>
+      </div>
+      <div class="marquee-group">
+        <span>Сколько осталось с объекта</span><span>Материалы</span><span>Бригада</span><span>Фотоотчёт</span><span>Долги заказчиков</span><span>Первый месяц бесплатно</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 01 ЧТО МЫ ДЕЛАЕМ ============ -->
+  <section class="section" id="what">
+    <div class="wrap">
+      <div class="doc-head" data-reveal>
+        <div>
+          <span class="eyebrow">01 — Что мы делаем</span>
+          <h2>Что делает<br>Impulse Project</h2>
+        </div>
+        <p class="doc-lead">Impulse Project — простая программа для монтажных и отделочных фирм. Она собирает в одном месте объекты, материалы, бригаду и оплаты и показывает, сколько денег осталось с каждого объекта. Например: заказчик платит 420&nbsp;000, материалы — 86&nbsp;000, бригада — 93&nbsp;000. Осталось 241&nbsp;000. А ещё внутри — бюджет, приёмка этапов, чат, шаблоны, офлайн-режим, помощник и обучение для новичков.</p>
+      </div>
+
+      <div class="spec">
+        <div class="spec-row" data-reveal><span class="spec-num">01</span><h3>Деньги</h3><p>Сколько осталось с каждого объекта после материалов и зарплаты бригаде. Видно сразу, а не в конце месяца.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">02</span><h3>Объекты</h3><p>Название, заказчик, сумма, этапы и кто за объект отвечает — в одной карточке.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">03</span><h3>Материалы</h3><p>Что купили, что потратили на объект и что осталось. Видно, куда ушёл каждый рубль.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">04</span><h3>Бригада</h3><p>Кто что сделал и сколько за это получил. Без тетрадей.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">05</span><h3>Фотоотчёт</h3><p>Фото этапа с телефона — три нажатия. Привязано к объекту и этапу.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">06</span><h3>Оплаты заказчика</h3><p>Сколько заказчик уже заплатил и сколько ещё должен.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">07</span><h3>Уведомления и Telegram</h3><p>Напоминания о сроках оплаты, просроченных задачах, поверке инструментов и замечаниях заказчика — в приложении и в Telegram.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">08</span><h3>Бюджет и лимиты</h3><p>Лимит материалов, минимальная маржа и лимиты этапов. Перерасход и падение маржи видны сразу, а не после сдачи.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">09</span><h3>Приёмка этапов заказчиком</h3><p>Заказчик принимает выполненный этап или оставляет замечание с фото. Владелец видит, кто и когда принял работу.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">10</span><h3>Чат объекта и @упоминания</h3><p>Комментарии команды и заказчика по конкретному объекту — обсуждения не теряются в мессенджерах.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">11</span><h3>Шаблоны объектов</h3><p>«Электрика квартиры», «Вентиляция», «Типовой монтаж» и свои шаблоны: объект создаётся сразу с этапами, материалами и задачами.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">12</span><h3>Офлайн-режим</h3><p>Прораб и бригада работают без сети: объекты, этапы и задачи остаются в кэше, а фото и отметки уходят в очередь и синхронизируются.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">13</span><h3>Помощник и контроль аномалий</h3><p>Текстовые вопросы «что просрочено», «сколько заработал объект», «где перерасход» и предупреждения о резком росте материалов или падении маржи.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">14</span><h3>Поиск, фильтры и архив</h3><p>Поиск и фильтры по статусу, долгу, марже и филиалу. Архив сданных объектов и быстрый фильтр «Прошлый месяц».</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">15</span><h3>Обучение новичков</h3><p>После регистрации запускается короткий тур по интерфейсу с подсветкой нужных разделов. Автоматически он показывается только один раз — при первом входе. Пропустить можно на любом шаге, а запустить снова — Меню → «Обучение».</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">16</span><h3>Инструменты на объекте</h3><p>Добавляйте инструмент прямо из раздела объекта: название, серийный номер, поверка и ответственный. Перемещайте инструмент между объектами в пару кликов.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">17</span><h3>Меню всегда под рукой</h3><p>Разделы приложения открываются с любой вкладки: яркая кнопка «Меню» есть в шапке, а плавающая кнопка остаётся на виду при прокрутке и на телефоне.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">18</span><h3>Светлая небесно-синяя тема</h3><p>Переключатель в шапке меняет тёмный чертёж на светлый небесно-синий вариант из нашего макета. Выбор темы сохраняется на устройстве.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">19</span><h3>Фото пачкой и просмотр крупно</h3><p>В фотоотчёте можно выбрать или перетащить сразу несколько фото — они сожмутся и сохранятся одним нажатием. Любое фото из отчёта открывается крупно, с листанием и закрытием по Esc.</p></div>
+      </div>
+      <div class="spec-note"><span>Что внутри · девятнадцать разделов</span><span>Лист 01 · Impulse Project</span></div>
+    </div>
+  </section>
+
+  <!-- ============ 02 КОМУ ПОМОГАЕТ ============ -->
+  <section class="section section--alt" id="help">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <span class="eyebrow">02 — Что это даёт</span>
+        <h2>Что это даёт вам и вашей команде</h2>
+        <p>Программа отвечает на один простой вопрос: сколько зарабатывает каждый объект. Всё остальное сделано для этого.</p>
+      </div>
+
+      <div class="roles" id="roles" data-reveal>
+        <div class="roles-nav" role="tablist" aria-orientation="vertical" aria-label="Роли">
+          <button class="role-btn" type="button" role="tab" id="role-owner" aria-selected="true" data-role="owner"><span class="rn">01</span>Владелец<span class="ra">→</span></button>
+          <button class="role-btn" type="button" role="tab" id="role-foreman" aria-selected="false" data-role="foreman"><span class="rn">02</span>Прораб<span class="ra">→</span></button>
+          <button class="role-btn" type="button" role="tab" id="role-brigade" aria-selected="false" data-role="brigade"><span class="rn">03</span>Бригада<span class="ra">→</span></button>
+          <button class="role-btn" type="button" role="tab" id="role-office" aria-selected="false" data-role="office"><span class="rn">04</span>Офис<span class="ra">→</span></button>
+          <button class="role-btn" type="button" role="tab" id="role-client" aria-selected="false" data-role="client"><span class="rn">05</span>Заказчик<span class="ra">→</span></button>
+        </div>
+
+        <div class="roles-panel">
+          <div class="role-panel active" role="tabpanel" aria-labelledby="role-owner" data-role-panel="owner">
+            <span class="rp-mark" aria-hidden="true">“</span>
+            <div class="rp-overline">Владелец</div>
+            <h3 class="rp-title">Видно, где вы зарабатываете,<br>а где теряете</h3>
+            <p class="rp-text">Пока работа идёт, видно, сколько денег осталось с каждого объекта. Можно вовремя поправить, а не узнать всё в конце.</p>
+          </div>
+          <div class="role-panel" role="tabpanel" aria-labelledby="role-foreman" data-role-panel="foreman">
+            <span class="rp-mark" aria-hidden="true">“</span>
+            <div class="rp-overline">Прораб</div>
+            <h3 class="rp-title">Всё под рукой,<br>ничего не забыто</h3>
+            <p class="rp-text">Объекты, материалы и фото лежат в одном месте. Не надо держать всё в голове и искать в переписке.</p>
+          </div>
+          <div class="role-panel" role="tabpanel" aria-labelledby="role-brigade" data-role-panel="brigade">
+            <span class="rp-mark" aria-hidden="true">“</span>
+            <div class="rp-overline">Бригада</div>
+            <h3 class="rp-title">Три кнопки — и всё</h3>
+            <p class="rp-text">Фото, комментарий, готово. Что сделано и сколько за это — записано. В конце месяца меньше споров.</p>
+          </div>
+          <div class="role-panel" role="tabpanel" aria-labelledby="role-office" data-role-panel="office">
+            <span class="rp-mark" aria-hidden="true">“</span>
+            <div class="rp-overline">Офис</div>
+            <h3 class="rp-title">Цифры считаются сами</h3>
+            <p class="rp-text">Не надо вручную сводить таблицы и переспрашивать бригаду. Всё в одном месте: смета, материалы, работы и оплаты.</p>
+          </div>
+          <div class="role-panel" role="tabpanel" aria-labelledby="role-client" data-role-panel="client">
+            <span class="rp-mark" aria-hidden="true">“</span>
+            <div class="rp-overline">Заказчик</div>
+            <h3 class="rp-title">Спокойная приёмка по фото</h3>
+            <p class="rp-text">По каждому этапу есть фотоотчёт. Заказчику всё понятно, и он спокойнее платит.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 ПРОБЛЕМА ============ -->
+  <section class="section" id="problem">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <span class="eyebrow">03 — Проблема</span>
+        <h2>Деньги теряются по мелочам — и заметно это только в конце</h2>
+        <p>Пока работа идёт, никто не считает точно. А когда объект сдан, исправлять уже поздно.</p>
+      </div>
+
+      <div class="defect" data-reveal>
+        <div class="defect-row defect-head" aria-hidden="true"><span>№</span><span>Где ломается</span><span>Что происходит</span></div>
+        <div class="defect-row"><span class="dn">01</span><div class="dt">Считают только в конце</div><div class="dp">Когда объект сдан, уже поздно: если ушли в минус, деньги не вернуть.</div></div>
+        <div class="defect-row"><span class="dn">02</span><div class="dt">Материалы списывают «на глаз»</div><div class="dp">Купили одно, записали другое. Кабель и щитки «уезжают» на соседний объект или пропадают.</div></div>
+        <div class="defect-row"><span class="dn">03</span><div class="dt">Фото теряются в чатах</div><div class="dp">Нужно доказать, что этап сдан, — а фотографии утонули в переписке. Заказчик не платит.</div></div>
+        <div class="defect-row"><span class="dn">04</span><div class="dt">Бригада считает в тетради</div><div class="dp">В конце месяца спорят, кто сколько сделал. Переплаты и обиды.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04 КАК РАБОТАЕТ ============ -->
+  <section class="section section--alt" id="solution">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <span class="eyebrow">04 — Как это работает</span>
+        <h2>Три шага — и вы видите, сколько заработали</h2>
+        <p>Ничего сложного. Как обычная записная книжка, только считает сама.</p>
+      </div>
+      <div class="flow">
+        <div class="flow-step" data-reveal>
+          <div class="flow-num">Шаг 01</div>
+          <h3>Заводите объект</h3>
+          <p>Вписываете название, заказчика и сумму. Три поля, одна минута.</p>
+        </div>
+        <div class="flow-arrow" aria-hidden="true">→</div>
+        <div class="flow-step" data-reveal style="--d:80ms">
+          <div class="flow-num">Шаг 02</div>
+          <h3>Бригада отмечает</h3>
+          <p>Фотографирует этап с телефона. Материалы вносит офис или прораб.</p>
+        </div>
+        <div class="flow-arrow" aria-hidden="true">→</div>
+        <div class="flow-step" data-reveal style="--d:160ms">
+          <div class="flow-num">Шаг 03</div>
+          <h3>Вы видите цифры</h3>
+          <p>Сколько заказчик должен, сколько потратили и сколько осталось. По каждому объекту и по всем сразу.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 05 ЖИВОЙ ИНТЕРФЕЙС ============ -->
+  <section class="section" id="interface">
+    <div class="wrap">
+      <div class="sec-head center" data-reveal>
+        <span class="eyebrow">05 — Живой интерфейс</span>
+        <h2>Посмотрите, как это выглядит</h2>
+        <p>Разделы объекта — в боковом меню, как и в приложении. Текущий объект и активный раздел всегда вверху меню, а сама кнопка «Меню» доступна с любой вкладки. Нажмите на раздел — цифры и списки поменяются.</p>
+      </div>
+
+      <div class="app" id="appDemo" data-reveal>
+        <div class="app-bar">
+          <div class="app-dots"><i></i><i></i><i></i></div>
+          <div class="app-url">impulseproject.by / объекты</div>
+          <div style="width:36px"></div>
+        </div>
+        <div class="app-body">
+          <div class="app-side" role="tablist" aria-label="Разделы демо" aria-orientation="vertical">
+            <button type="button" role="tab" aria-selected="true" data-app-tab="objects"><i></i>Объекты</button>
+            <button type="button" role="tab" aria-selected="false" data-app-tab="materials"><i></i>Материалы</button>
+            <button type="button" role="tab" aria-selected="false" data-app-tab="brigade"><i></i>Бригада</button>
+            <button type="button" role="tab" aria-selected="false" data-app-tab="photos"><i></i>Фотоотчёт</button>
+            <button type="button" role="tab" aria-selected="false" data-app-tab="money"><i></i>Деньги</button>
+          </div>
+          <div class="app-main">
+
+            <div class="app-panel active" data-app-panel="objects" role="tabpanel">
+              <div class="app-title">Объекты <span>2 активных</span></div>
+              <div class="app-stats">
+                <div class="app-stat"><span>Объектов</span><b>2</b></div>
+                <div class="app-stat"><span>Сумма смет</span><b>700 000</b></div>
+                <div class="app-stat"><span>Осталось</span><b class="green">391 000</b></div>
+              </div>
+              <div class="app-obj">
+                <div class="app-obj-top">
+                  <div><div class="app-obj-name">ЖК «Северный», корпус 2 — электрика</div><div class="app-obj-client">ООО «СтройМонтаж» · смета 420 000 BYN</div></div>
+                  <div class="app-obj-margin">241 000 BYN<i>57%</i></div>
+                </div>
+                <div class="app-bar2"><i></i></div>
+              </div>
+              <div class="app-obj">
+                <div class="app-obj-top">
+                  <div><div class="app-obj-name">ТЦ «Галерея» — вентиляция</div><div class="app-obj-client">ИП Ковалёв · смета 280 000 BYN</div></div>
+                  <div class="app-obj-margin">150 000 BYN<i>54%</i></div>
+                </div>
+                <div class="app-bar2 w2"><i></i></div>
+              </div>
+            </div>
+
+            <div class="app-panel" data-app-panel="materials" role="tabpanel">
+              <div class="app-title">Материалы <span>«Северный», корпус 2</span></div>
+              <ul class="app-list">
+                <li><span>Кабель ВВГнг 3×2,5 · 1 200 м</span><b>30 000 BYN</b></li>
+                <li><span>Щиты распределительные · 6 шт</span><b>25 200 BYN</b></li>
+                <li><span>Автоматы и УЗО · комплект</span><b>30 800 BYN</b></li>
+              </ul>
+              <div class="app-total"><span>Списано на объект</span><b>86 000 BYN</b></div>
+            </div>
+
+            <div class="app-panel" data-app-panel="brigade" role="tabpanel">
+              <div class="app-title">Бригада <span>«Северный», корпус 2</span></div>
+              <ul class="app-list">
+                <li><span>Бригада №1 · этажи 1–4</span><b>62 000 BYN</b></li>
+                <li><span>Бригада №2 · этажи 5–8</span><b>31 000 BYN</b></li>
+              </ul>
+              <div class="app-total"><span>Оплачено бригаде</span><b>93 000 BYN</b></div>
+            </div>
+
+            <div class="app-panel" data-app-panel="photos" role="tabpanel">
+              <div class="app-title">Фотоотчёт <span>этап 2 · приёмка</span></div>
+              <div class="app-photos">
+                <div class="app-photo"><span>Щитовая · этаж 3</span></div>
+                <div class="app-photo"><span>Стояки · этаж 5</span></div>
+                <div class="app-photo"><span>Приёмка · этаж 8</span></div>
+              </div>
+              <div class="app-total"><span>Фото с телефона · три нажатия</span><b>3 фото</b></div>
+            </div>
+
+            <div class="app-panel" data-app-panel="money" role="tabpanel">
+              <div class="app-title">Деньги <span>«Северный», корпус 2</span></div>
+              <ul class="app-list">
+                <li><span>Смета объекта</span><b>420 000 BYN</b></li>
+                <li><span>Материалы</span><b>− 86 000 BYN</b></li>
+                <li><span>Бригада</span><b>− 93 000 BYN</b></li>
+              </ul>
+              <div class="app-total"><span>Осталось фирме · 57%</span><b>241 000 BYN</b></div>
+              <div class="app-total"><span>Заказчик ещё должен</span><b style="color:#fff">285 000 BYN</b></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 06 КАЛЬКУЛЯТОР ============ -->
+  <section class="section section--alt" id="calc">
+    <div class="wrap">
+      <div class="sec-head center" data-reveal>
+        <span class="eyebrow">06 — Расчёт</span>
+        <h2>Посчитайте, сколько теряете</h2>
+        <p>Обычно на стройке теряется примерно 4% от суммы объекта: что-то купили лишнего, что-то списали не туда, бригада простояла. Посчитайте на своих цифрах — подвигайте ползунки.</p>
+      </div>
+
+      <div class="calc-wrap" data-reveal>
+        <div class="calc-controls">
+          <div class="calc-field">
+            <label for="c_obj">Сколько объектов в год <b><output id="v_obj">12</output></b></label>
+            <input id="c_obj" type="range" min="1" max="40" step="1" value="12">
+          </div>
+          <div class="calc-field">
+            <label for="c_check">Средняя сумма объекта, BYN <b><output id="v_check">150 000 BYN</output></b></label>
+            <input id="c_check" type="range" min="10000" max="500000" step="5000" value="150000">
+          </div>
+          <div class="calc-field">
+            <label for="c_loss">Теряете, % от суммы <b><output id="v_loss">4%</output></b></label>
+            <input id="c_loss" type="range" min="0" max="15" step="0.5" value="4">
+          </div>
+          <div class="calc-field">
+            <label for="c_price">Подписка в месяц, BYN <b><output id="v_price">690 BYN</output></b></label>
+            <input id="c_price" type="range" min="90" max="1500" step="10" value="690">
+          </div>
+        </div>
+        <div class="calc-result">
+          <div class="cr"><span>Теряете за год</span><b id="o_loss">—</b></div>
+          <div class="cr"><span>Половину можно вернуть</span><b id="o_save">—</b></div>
+          <div class="cr"><span>Подписка за год</span><b id="o_cost">—</b></div>
+          <div class="cr total"><span>Ваша выгода</span><b id="o_net">—</b></div>
+          <div class="calc-roi" id="o_roi">—</div>
+        </div>
+      </div>
+      <p class="note-line">Цифры примерные. На встрече посчитаем по вашим реальным объектам и покажем, где именно теряются деньги.</p>
+    </div>
+  </section>
+
+  <!-- ============ 07 ТАРИФЫ ============ -->
+  <section class="section" id="pricing">
+    <div class="wrap">
+      <div class="sec-head center" data-reveal>
+        <span class="eyebrow">07 — Тарифы</span>
+        <h2>Простые тарифы</h2>
+        <p>Начните бесплатно — 1 объект и 1 пользователь. На любом тарифе — 1 бесплатный доступ заказчика (только просмотр). Первый месяц на любом платном тарифе — тоже бесплатно. Дальше тариф растёт вместе с вами. Настройка и перенос данных — бесплатно первым 20 клиентам. Платить можно картой, через ЕРИП или по счёту.</p>
+      </div>
+
+      <div class="center">
+        <div class="toggle" role="group" aria-label="Период оплаты">
+          <button type="button" data-period="month" aria-pressed="true">За месяц</button>
+          <button type="button" data-period="year" aria-pressed="false">За год <span>−20%</span></button>
+        </div>
+      </div>
+
+      <div class="tariffs">
+        <div class="tariff" data-reveal>
+          <div class="t-name">Бесплатный</div>
+          <div class="t-price">0<small>BYN</small></div>
+          <div class="t-for">навсегда · 1 объект · 1 пользователь</div>
+          <ul>
+            <li>Объекты, смета, маржа</li>
+            <li>Материалы, бригада, фото</li>
+            <li>Этапы и отчёты</li>
+            <li>Доступ заказчика — 1 аккаунт (только просмотр)</li>
+          </ul>
+          <a class="btn btn-outline btn-full" href="#pilot">Начать бесплатно</a>
+        </div>
+        <div class="tariff" data-reveal style="--d:70ms">
+          <div class="t-name">Бригада</div>
+          <div class="t-price"><span class="pv-num" data-m="39" data-y="31.2">39</span><small>BYN / человек в месяц</small></div>
+          <div class="t-for">до 5 объектов · до 10 человек</div>
+          <div class="t-free">Первый месяц бесплатно</div>
+          <ul>
+            <li>Всё из «Бесплатного»</li>
+            <li>Персонал, бригады, приглашения</li>
+            <li>Задачи</li>
+            <li>База знаний и охрана труда</li>
+          </ul>
+          <a class="btn btn-outline btn-full" href="#pilot">Попробовать</a>
+        </div>
+        <div class="tariff featured" data-reveal style="--d:140ms">
+          <span class="t-badge">Выбирают чаще</span>
+          <div class="t-name">Компания</div>
+          <div class="t-price"><span class="pv-num" data-m="690" data-y="552">690</span><small>BYN/мес</small></div>
+          <div class="t-for">до 15 объектов · до 25 пользователей</div>
+          <div class="t-free">Первый месяц бесплатно</div>
+          <ul>
+            <li>Всё из «Бригады»</li>
+            <li>Склад материалов</li>
+            <li>Инструменты и поверки</li>
+            <li>Напоминания и оплаты</li>
+          </ul>
+          <a class="btn btn-cyan btn-full" href="#pilot">Попробовать</a>
+        </div>
+        <div class="tariff" data-reveal style="--d:210ms">
+          <div class="t-name">Сеть</div>
+          <div class="t-price"><span class="pv-num" data-m="1290" data-y="1032">1290</span><small>BYN/мес</small></div>
+          <div class="t-for">без лимита объектов и пользователей</div>
+          <div class="t-free">Первый месяц бесплатно</div>
+          <ul>
+            <li>Всё из «Компании»</li>
+            <li>Филиалы и общая картина</li>
+            <li>API и выгрузки</li>
+            <li>Личный менеджер</li>
+          </ul>
+          <a class="btn btn-outline btn-full" href="#pilot">Попробовать</a>
+        </div>
+      </div>
+      <p class="note-line" id="priceNote">Цены за месяц. При оплате за год — скидка 20%.</p>
+    </div>
+  </section>
+
+  <!-- ============ 08 ПИЛОТ / ФОРМА ============ -->
+  <section class="section section--alt" id="pilot">
+    <div class="wrap">
+      <div class="cta-card" data-reveal>
+        <div class="cta-left">
+          <span class="eyebrow">08 — Действие</span>
+          <h2>Начните с одного объекта</h2>
+          <p class="cta-lead">Покажем программу на вашем объекте. Занесём его вместе с вами, сверим цифры и покажем, где теряются деньги. Не подойдёт — просто скажем.</p>
+          <ul class="cta-list">
+            <li><i>01</i><div><b>Занесём ваш объект</b>Один настоящий объект — целиком. Материалы и работы внесём сами.</div></li>
+            <li><i>02</i><div><b>Сверим цифры</b>Сравним с тем, как вы считаете сейчас.</div></li>
+            <li><i>03</i><div><b>Покажем разницу</b>Через месяц решите: продолжаем или нет.</div></li>
+          </ul>
+        </div>
+        <div class="cta-form">
+          <h3>Записаться на показ</h3>
+          <p>15 минут, без презентаций. Покажем на вашем объекте.</p>
+          <form id="lead" class="lead">
+            <label>Как вас зовут<input name="name" required placeholder="Имя"></label>
+            <label>Название фирмы<input name="company" required placeholder="Например, «СтройМонтаж»"></label>
+            <label>Телефон или Telegram<input name="contact" required placeholder="+375 ... или @username"></label>
+            <label>Сколько объектов сейчас в работе
+              <select name="scale">
+                <option>1–3</option>
+                <option selected>4–10</option>
+                <option>11–20</option>
+                <option>больше 20</option>
+              </select>
+            </label>
+            <button class="btn btn-cyan btn-full" type="submit">Записаться на показ</button>
+            <div class="form-note" id="leadNote">Нажимая кнопку, вы соглашаетесь с <a href="privacy.html">политикой обработки персональных данных</a>.</div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 09 FAQ ============ -->
+  <section class="section" id="faq">
+    <div class="wrap">
+      <div class="sec-head center" data-reveal>
+        <span class="eyebrow">09 — Вопросы</span>
+        <h2>Частые вопросы</h2>
+      </div>
+      <div class="faq" data-reveal>
+        <details><summary>У нас уже есть 1С. Зачем ещё одна программа?</summary><p>1С считает налоги и бухгалтерию. А сколько заработал конкретный объект — она не показывает. Мы не заменяем 1С, просто показываем то, чего в ней нет.</p></details>
+        <details><summary>Бригада не будет пользоваться</summary><p>Бригаде не надо ничего заполнять. Три кнопки: фото, комментарий, готово. Остальное внесёт офис или прораб.</p></details>
+        <details><summary>Что с данными?</summary><p>Данные хранятся на серверах в Беларуси. Доступ только у своих, каждый заход записывается. Работаем по закону № 99-З «О защите персональных данных».</p></details>
+        <details><summary>Сколько времени займёт запуск?</summary><p>Один день. Мы сами занесём ваши объекты и покажем, как всё работает. Обучение — 20 минут. А новым пользователям после регистрации сразу показывается короткий пошаговый тур по интерфейсу.</p></details>
+        <details><summary>Как новички разберутся в программе?</summary><p>После регистрации запускается обучающий тур: он подсвечивает нужные кнопки и разделы и объясняет, где что находится. Автоматически тур показывается только один раз — при первом входе. Можно пропустить на любом шаге, а позже запустить снова через «Меню → Обучение».</p></details>
+        <details><summary>Можно ли переключить тему?</summary><p>Да. В шапке приложения есть переключатель: тёмный чертёж или светлая небесно-синяя тема из нашего макета. Выбор сохраняется на устройстве и не сбрасывается после перезагрузки.</p></details>
+        <details><summary>А если не подойдёт?</summary><p>Пилот бесплатный. Не подошло — расходимся, данные удалим по вашему запросу. Никаких штрафов.</p></details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="brand">
+          <img class="brand-mark" src="assets/logo-mark.svg" alt="">
+          <span class="brand-word">Impulse <b>Project</b></span>
+        </div>
+        <p>Сколько заработал каждый объект — видно до сдачи. Для монтажных и отделочных фирм Беларуси.</p>
+      </div>
+      <div class="footer-cols">
+        <div>
+          <b>Продукт</b>
+          <a href="#what">Что мы делаем</a>
+          <a href="#interface">Как выглядит</a>
+          <a href="#calc">Посчитать выгоду</a>
+          <a href="#pricing">Цены</a>
+          <a href="../app/index.html">Личный кабинет</a>
+        </div>
+        <div>
+          <b>Компания</b>
+          <a href="about.html">О компании</a>
+          <a href="contacts.html">Контакты</a>
+          <a href="#pilot">Оставить заявку</a>
+        </div>
+        <div>
+          <b>Документы</b>
+          <a href="privacy.html">Политика</a>
+          <a href="consent.html">Согласие</a>
+          <a href="offer.html">Оферта</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Impulse Project · Республика Беларусь</span>
+      <span><a href="mailto:hello@impulseproject.by">hello@impulseproject.by</a></span>
+    </div>
+  </div>
+</footer>
+
+<script src="script.js?v=19"></script>
+</body>
+</html>
