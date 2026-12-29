@@ -979,3 +979,24 @@ body.light .drawer-quick-block{border-bottom-color:rgba(16,100,146,.16)}
 .drawer-brand{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;text-align:left}
 .drawer-brand:hover b{color:var(--cyan)}
 .drawer-brand:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+
+/* v73: полный состав бригад и перевод сотрудников */
+.brigade-roster-count{font-size:12.5px;color:var(--muted);margin-top:4px}
+.brigade-roster-count b{color:var(--cyan);font-family:var(--h);font-size:14px}
+.brigade-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.brigade-roster{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;padding-top:10px;border-top:1px solid var(--line2);margin-top:2px}
+.brigade-member{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 10px;border:1px solid var(--line2);border-radius:var(--radius);background:rgba(8,32,51,.35);color:var(--text);cursor:pointer;font-family:inherit;min-height:44px}
+.brigade-member:hover{border-color:var(--cyan);background:rgba(98,217,255,.08)}
+.brigade-member b{font-family:var(--h);font-size:13px;font-weight:600;color:var(--white);line-height:1.25}
+.brigade-member small{font-size:11.5px;color:var(--muted)}
+.brigade-roster-empty{flex-basis:100%;font-size:12.5px;color:var(--muted);padding:8px 0 0;border-top:1px solid var(--line2);margin-top:2px}
+.brigade-link .bl-members{display:block;color:var(--muted2);font-size:11.5px;margin-top:3px;line-height:1.4}
+.brigade-select{min-width:160px;max-width:100%;font-size:12px;height:32px;padding:4px 8px}
+body.light .brigade-member{background:rgba(255,255,255,.6);border-color:rgba(16,100,146,.2)}
+body.light .brigade-member:hover{background:#fff;border-color:var(--cyan)}
+@media (max-width:720px){
+  .brigade-roster{grid-template-columns:1fr}
+  .brigade-card-actions{margin-left:0;flex-basis:100%}
+  .brigade-card-actions .btn{width:100%;justify-content:center}
+  .brigade-select{min-width:120px}
+}

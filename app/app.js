@@ -26,8 +26,9 @@
 var offline = false, clientAcceptance = false;
 var members = [], clientNotifs = [], weeklyReport = null, paymentNotice = null;
 var assistantQuery = '', assistantAnswer = '';
-var APP_VERSION = 'v72';
+var APP_VERSION = 'v73';
 var APP_UPDATES = [
+  { v: 'v73', title: 'Бригады: полный состав и перевод сотрудников', items: ['В «Персонале» у каждой бригады теперь виден весь состав: имена, должности и квалификация. Кнопка «Состав и телефоны →» открывает карточку с контактами и допусками.', 'В карточке объекта у закреплённой бригады под названием показываются все люди, которые в неё входят.', 'Сотрудника можно перевести в другую бригаду прямо из таблицы «Люди» — выберите бригаду в списке.', 'Исправлено: в демо-аккаунте добавление и удаление бригад, сотрудников и изменение штата теперь сохраняются, а не пропадают после перезагрузки.'] },
   { v: 'v72', title: 'Евро, возврат на главную и короткая страница о продукте', items: ['В выбор валюты добавлен евро (€) — суммы в приложении можно показывать в €. Переключатель валюты теперь виден и в демо-аккаунте, если войти в него с экрана входа.', 'Нажмите на логотип «IMPULSE PROJECT» в шапке, на надпись в меню или в футере — приложение вернётся на главную, к списку объектов, и сбросит фильтры.', 'Страница «О продукте» стала короче: главное — на первом экране, остальные разделы открываются во вкладках «Возможности», «Что это даёт», «Как работает», «Как выглядит», «Расчёт выгоды», «Тарифы», «Вопросы» и «Заявка».'] },
   { v: 'v71', title: 'Обзор объекта, быстрые действия и чек-лист демо', items: ['Объект теперь открывается на вкладке «Обзор»: маржа, долг заказчика, этапы, бригады, инструменты, просрочки и последние фото — всё на одном экране. Кнопки «+ Этап», «+ Материал», «+ Оплата», «+ Фото» сразу открывают нужную форму.', 'В шапке и в начале меню появилось «+ Быстрое действие»: новый объект, задача, приход материала или инструмент — без поиска по разделам.', 'В демо-аккаунте есть чек-лист первых шагов с прогрессом: откройте объект, посмотрите бригаду, добавьте фото, проверьте задачи, склад и инструменты.', 'На телефоне увеличены кнопки, в офлайн-плашке видно количество фото в очереди. События приложения сохраняются локально для аналитики.'] },
   { v: 'v70', title: 'Меню по группам и нижняя навигация', items: ['Разделы в боковом меню сгруппированы: «Объекты и отчёты», «Работа и помощь», «Деньги», «Люди и ресурсы», «Настройки».', 'На телефоне появилась нижняя панель навигации: Объекты, Задачи, Склад, Меню. Плавающая кнопка меню остаётся на десктопе.'] },
@@ -337,6 +338,21 @@ var pendingPhotos = [];
       return {};
     }
     if (m === 'POST') {
+      if (path === '/api/brigades') {
+        var dbName = String(b.name || '').trim(); if (!dbName) throw new Error('Укажите название бригады');
+        var dbr = { id: uid(), name: dbName, leader: String(b.leader || '').trim(), headcount: Math.max(0, Math.min(999, Number(b.headcount) || 0)), objectId: String(b.objectId || ''), note: String(b.note || '').slice(0, 300), createdAt: new Date().toISOString() };
+        demoStore.brigades.push(dbr); demoStoreSave(); return { brigade: dbr };
+      }
+      var dbhc = /^\/api\/brigades\/([^/]+)\/headcount$/.exec(path);
+      if (dbhc) {
+        var dbr2 = demoStore.brigades.filter(function (x) { return x.id === dbhc[1]; })[0]; if (!dbr2) throw new Error('Бригада не найдена');
+        dbr2.headcount = Math.max(0, Math.min(999, Number(b.headcount) || 0)); demoStoreSave(); return { brigade: dbr2 };
+      }
+      if (path === '/api/workers') {
+        var dwName = String(b.name || '').trim(); if (!dwName) throw new Error('Укажите имя работника');
+        var dw = { id: uid(), name: dwName, role: String(b.role || '').trim(), phone: String(b.phone || '').trim(), brigadeId: String(b.brigadeId || ''), qualification: String(b.qualification || '').slice(0, 300), active: true, createdAt: new Date().toISOString() };
+        demoStore.workers.push(dw); demoStoreSave(); return { worker: dw };
+      }
       if (path === '/api/tools') {
         if (!String(b.name || '').trim()) throw new Error('Укажите название инструмента');
         var nt = { id: uid(), name: String(b.name).trim(), serial: String(b.serial || '').trim(), category: String(b.category || '').trim(), locationId: String(b.locationId || ''), status: 'stock', holder: '', dueCheck: String(b.dueCheck || ''), note: String(b.note || ''), history: [{ at: new Date().toISOString(), text: 'Добавлен на учёт', by: me.name }] };
@@ -389,8 +405,29 @@ var pendingPhotos = [];
       if (path === '/api/notifications/read') return { ok: true };
       return { ok: true };
     }
+    if (m === 'PUT') {
+      var wm = /^\/api\/workers\/([^/]+)$/.exec(path);
+      if (wm) {
+        var dw2 = demoStore.workers.filter(function (x) { return x.id === wm[1]; })[0]; if (!dw2) throw new Error('Сотрудник не найден');
+        if (b.name !== undefined) dw2.name = String(b.name || '').trim() || dw2.name;
+        if (b.role !== undefined) dw2.role = String(b.role || '').trim();
+        if (b.phone !== undefined) dw2.phone = String(b.phone || '').trim();
+        if (b.qualification !== undefined) dw2.qualification = String(b.qualification || '').slice(0, 300);
+        if (b.brigadeId !== undefined) {
+          var dbid = String(b.brigadeId || '');
+          if (dbid && !demoStore.brigades.some(function (x) { return x.id === dbid; })) throw new Error('Бригада не найдена');
+          dw2.brigadeId = dbid;
+        }
+        demoStoreSave(); return { worker: dw2 };
+      }
+      return { ok: true };
+    }
     if (m === 'DELETE') {
       var elim = function (arr, id) { return arr.filter(function (x) { return x.id !== id; }); };
+      var dbd = /^\/api\/brigades\/([^/]+)$/.exec(path);
+      if (dbd) { demoStore.brigades = elim(demoStore.brigades, dbd[1]); demoStore.workers.forEach(function (w) { if (w.brigadeId === dbd[1]) w.brigadeId = ''; }); demoStoreSave(); return { ok: true }; }
+      var dwd = /^\/api\/workers\/([^/]+)$/.exec(path);
+      if (dwd) { demoStore.workers = elim(demoStore.workers, dwd[1]); demoStoreSave(); return { ok: true }; }
       var dm; if ((dm = /^\/api\/tools\/([^/]+)$/.exec(path))) { demoStore.tools = elim(demoStore.tools, dm[1]); demoStoreSave(); return { ok: true }; }
       if ((dm = /^\/api\/docs\/([^/]+)$/.exec(path))) { demoStore.docs = elim(demoStore.docs, dm[1]); demoStoreSave(); return { ok: true }; }
       if ((dm = /^\/api\/cash\/([^/]+)$/.exec(path))) { demoStore.cashEntries = elim(demoStore.cashEntries, dm[1]); demoStoreSave(); return { ok: true }; }
@@ -1278,8 +1315,9 @@ var pendingPhotos = [];
       brigadesHtml = '<div class="empty">За этим объектом бригада пока не закреплена. Назначить можно в разделе «Персонал».</div>';
     } else {
       brigadesHtml = '<div class="obj-brigades">' + assigned.map(function (b) {
-        var n = ws.filter(function (w) { return w.brigadeId === b.id; }).length;
-        return '<button type="button" class="brigade-link" data-open-brigade="' + b.id + '"><span><b>' + esc(b.name) + '</b><span class="bl-meta">Бригадир: ' + esc(b.leader || 'не указан') + ' · ' + n + ' чел. в списке</span></span><span class="bl-arrow">Состав →</span></button>';
+        var members = ws.filter(function (w) { return w.brigadeId === b.id; });
+        var names = members.map(function (w) { return esc(w.name); }).join(', ');
+        return '<button type="button" class="brigade-link" data-open-brigade="' + b.id + '"><span><b>' + esc(b.name) + '</b><span class="bl-meta">Бригадир: ' + esc(b.leader || 'не указан') + ' · ' + members.length + ' чел. в списке</span>' + (names ? '<span class="bl-members">' + names + '</span>' : '') + '</span><span class="bl-arrow">Состав →</span></button>';
       }).join('') + '</div>';
     }
     var rows = (o.labor || []).map(function (l) {
@@ -1304,7 +1342,7 @@ var pendingPhotos = [];
     var where = b.objectId && obj(b.objectId) ? esc(obj(b.objectId).name) : 'объект не назначен';
     var m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = '<div class="sheet"><h2>' + esc(b.name) + '</h2>' +
-      '<div class="muted" style="margin-bottom:10px">Бригадир: ' + esc(b.leader || 'не указан') + ' · ' + where + ' · по штату: ' + (Number(b.headcount) || 0) + ' чел.</div>' +
+      '<div class="muted" style="margin-bottom:10px">Бригадир: ' + esc(b.leader || 'не указан') + ' · ' + where + ' · в составе: ' + members.length + ' чел.' + (Number(b.headcount) && Number(b.headcount) !== members.length ? ' · по штату: ' + Number(b.headcount) : '') + '</div>' +
       (members.length
         ? '<div class="table-scroll"><table><tr><th>Сотрудник</th><th>Должность</th><th>Телефон</th><th>Допуск</th></tr>' + rows + '</table></div>'
         : '<div class="empty">В составе бригады пока нет людей.</div>') +
@@ -1529,23 +1567,36 @@ var pendingPhotos = [];
     var canEdit = me && (me.role === 'owner' || me.role === 'foreman');
     var objName = function (id) { var o = obj(id); return o ? o.name : ''; };
     var opts = '<option value="">Без объекта</option>' + data.objects.map(function (o) { return '<option value="' + o.id + '">' + esc(o.name) + '</option>'; }).join('');
-    var totalPeople = br.reduce(function (s, b) { return s + (Number(b.headcount) || 0); }, 0);
+    var membersOf = function (b) { return ws.filter(function (w) { return w.brigadeId === b.id; }); };
+    var totalPeople = ws.filter(function (w) { return w.brigadeId && br.some(function (b) { return b.id === w.brigadeId; }); }).length;
     var cards = br.map(function (b) {
+      var members = membersOf(b);
+      var roster = members.length
+        ? '<div class="brigade-roster">' + members.map(function (w) {
+            return '<button type="button" class="brigade-member" data-open-brigade="' + b.id + '" title="Открыть состав и контакты"><b>' + esc(w.name) + '</b><small>' + esc(w.role || '—') + (w.qualification ? ' · ' + esc(w.qualification) : '') + '</small></button>';
+          }).join('') + '</div>'
+        : '<div class="brigade-roster-empty">В составе пока никого нет — добавьте человека в разделе «Люди» и выберите эту бригаду.</div>';
       return '<div class="brigade-card"><div class="brigade-main"><div class="brigade-name">' + esc(b.name) + '</div>' +
         '<div class="muted" style="font-size:12.5px">Бригадир: ' + (b.leader ? esc(b.leader) : 'не указан') + ' · ' + (b.objectId ? esc(objName(b.objectId)) : 'объект не назначен') + '</div></div>' +
-        '<div class="hc"><span class="hc-lbl">Людей</span><button type="button" class="hc-btn" data-hc="-1" data-id="' + b.id + '" title="Убрать одного">−</button><span class="hc-num">' + (Number(b.headcount) || 0) + '</span><button type="button" class="hc-btn" data-hc="1" data-id="' + b.id + '" title="Добавить одного">+</button></div>' +
+        '<div class="brigade-roster-count">В составе: <b>' + members.length + '</b> чел.' + (Number(b.headcount) && Number(b.headcount) !== members.length ? ' · по штату: ' + Number(b.headcount) : '') + '</div>' +
+        '<div class="hc"><span class="hc-lbl">По штату</span><button type="button" class="hc-btn" data-hc="-1" data-id="' + b.id + '" title="Убрать одного">−</button><span class="hc-num">' + (Number(b.headcount) || 0) + '</span><button type="button" class="hc-btn" data-hc="1" data-id="' + b.id + '" title="Добавить одного">+</button></div>' +
         (canEdit ? '<button type="button" class="del" data-del-brigade="' + b.id + '" title="Удалить бригаду">×</button>' : '') +
+        '<div class="brigade-card-actions"><button type="button" class="btn small ghost-dark" data-open-brigade="' + b.id + '">Состав и телефоны →</button></div>' +
+        roster +
         (b.note ? '<div class="muted" style="flex-basis:100%;font-size:12px">' + esc(b.note) + '</div>' : '') + '</div>';
     }).join('') || '<div class="empty">Бригад пока нет.' + (canEdit ? ' Добавьте первую.' : '') + '</div>';
 
     var rows = ws.map(function (w) {
       var b = br.filter(function (x) { return x.id === w.brigadeId; })[0];
-      return '<tr><td>' + esc(w.name) + '</td><td>' + esc(w.role || '—') + '</td><td class="muted">' + esc(w.phone || '—') + '</td><td>' + (b ? esc(b.name) : '—') + '</td><td>' + esc(w.qualification || '—') + '</td>' +
+      var brigadeCell = canEdit
+        ? '<select class="field brigade-select" data-worker-brigade="' + w.id + '" aria-label="Бригада сотрудника ' + esc(w.name) + '"><option value="">Без бригады</option>' + br.map(function (x) { return '<option value="' + x.id + '"' + (x.id === w.brigadeId ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>'
+        : (b ? esc(b.name) : '—');
+      return '<tr><td>' + esc(w.name) + '</td><td>' + esc(w.role || '—') + '</td><td class="muted">' + esc(w.phone || '—') + '</td><td>' + brigadeCell + '</td><td>' + esc(w.qualification || '—') + '</td>' +
         (canEdit ? '<td class="num"><button type="button" class="del" data-del-worker="' + w.id + '" title="Удалить">×</button></td>' : '') + '</tr>';
     }).join('');
 
     return '<button class="back" data-act="staff-back">← Все объекты</button>' +
-      '<div class="page-head"><div><h1>Персонал</h1><p class="sub">Бригады и люди компании. Бригадир сам меняет число людей в своей команде.</p></div></div>' +
+      '<div class="page-head"><div><h1>Персонал</h1><p class="sub">Бригады и люди компании. Видно полный состав каждой бригады; людей можно переводить между бригадами.</p></div></div>' +
       '<div class="stats"><div class="stat"><div class="lbl">Бригад</div><div class="val">' + br.length + '</div></div><div class="stat"><div class="lbl">Людей в бригадах</div><div class="val">' + totalPeople + '</div></div><div class="stat"><div class="lbl">В списке людей</div><div class="val">' + ws.length + '</div></div></div>' +
       '<h2>Бригады</h2><div class="brigades">' + cards + '</div>' +
       (canEdit ? '<form class="inline staff-form" id="brigadeForm"><input name="name" placeholder="Название бригады" required><input name="leader" placeholder="Бригадир (ФИО)"><input name="headcount" type="number" min="0" max="999" placeholder="Человек"><select class="field" name="objectId">' + opts + '</select><button class="btn small" type="submit">+ Бригада</button></form>' : '') +
@@ -2823,13 +2874,22 @@ var pendingPhotos = [];
       try { await api('POST', '/api/workers', { name: fd.get('name'), role: fd.get('role'), phone: fd.get('phone'), brigadeId: fd.get('brigadeId') || '', qualification: fd.get('qualification') }); await openStaff(); toast('Работник добавлен'); }
       catch (err) { toast(err.message); }
     });
+    $$('[data-worker-brigade]').forEach(function (sel) {
+      sel.addEventListener('change', async function () {
+        try {
+          await api('PUT', '/api/workers/' + sel.getAttribute('data-worker-brigade'), { brigadeId: sel.value });
+          await openStaff();
+          toast(sel.value ? 'Сотрудник переведён в бригаду' : 'Сотрудник без бригады');
+        } catch (err) { toast(err.message); }
+      });
+    });
     $$('[data-hc]').forEach(function (b) { b.addEventListener('click', async function () {
       var id = b.getAttribute('data-id'), step = Number(b.getAttribute('data-hc')) || 0;
       var br = (staffData && staffData.brigades || []).filter(function (x) { return x.id === id; })[0]; if (!br) return;
       var next = Math.max(0, Math.min(999, (Number(br.headcount) || 0) + step));
       try {
         var r = await api('POST', '/api/brigades/' + id + '/headcount', { headcount: next });
-        br.headcount = r.brigade.headcount; render(); toast('Людей в бригаде: ' + br.headcount);
+        br.headcount = r.brigade.headcount; render(); toast('По штату: ' + br.headcount);
       } catch (err) { toast(err.message); }
     }); });
     $$('[data-del-brigade]').forEach(function (b) { b.addEventListener('click', async function () {
