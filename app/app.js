@@ -26,8 +26,9 @@
 var offline = false, clientAcceptance = false;
 var members = [], clientNotifs = [], weeklyReport = null, paymentNotice = null;
 var assistantQuery = '', assistantAnswer = '';
-var APP_VERSION = 'v70';
+var APP_VERSION = 'v71';
 var APP_UPDATES = [
+  { v: 'v71', title: 'Обзор объекта, быстрые действия и чек-лист демо', items: ['Объект теперь открывается на вкладке «Обзор»: маржа, долг заказчика, этапы, бригады, инструменты, просрочки и последние фото — всё на одном экране. Кнопки «+ Этап», «+ Материал», «+ Оплата», «+ Фото» сразу открывают нужную форму.', 'В шапке и в начале меню появилось «+ Быстрое действие»: новый объект, задача, приход материала или инструмент — без поиска по разделам.', 'В демо-аккаунте есть чек-лист первых шагов с прогрессом: откройте объект, посмотрите бригаду, добавьте фото, проверьте задачи, склад и инструменты.', 'На телефоне увеличены кнопки, в офлайн-плашке видно количество фото в очереди. События приложения сохраняются локально для аналитики.'] },
   { v: 'v70', title: 'Меню по группам и нижняя навигация', items: ['Разделы в боковом меню сгруппированы: «Объекты и отчёты», «Работа и помощь», «Деньги», «Люди и ресурсы», «Настройки».', 'На телефоне появилась нижняя панель навигации: Объекты, Задачи, Склад, Меню. Плавающая кнопка меню остаётся на десктопе.'] },
   { v: 'v69', title: 'Демо-аккаунт и бригады внутри объекта', items: ['На экране входа появился «Демо-аккаунт»: без регистрации открывается компания с 5 объектами, 20 строительными инструментами, 5 бригадами, складом, задачами и фотоотчётами.', 'Демо-данные можно менять — это локальная копия в браузере; выйти можно кнопкой «Выйти из демо».', 'Во вкладке объекта «Бригада» показываются закреплённые за объектом бригады; нажмите на бригаду — откроется её состав: сотрудники, должности, телефоны и допуски.'] },
   { v: 'v68', title: 'Фото пачкой и просмотр крупно', items: ['В фотоотчёте объекта можно выбрать или перетащить сразу несколько фото — они сжимаются и сохраняются одним нажатием.', 'Комментарий применяется ко всем выбранным фото, перед сохранением виден счётчик и миниатюры.', 'Нажмите на любое фото в отчёте, чтобы открыть его крупно: листайте стрелками или кнопками ← →, закрытие по Esc или клику мимо.'] },
@@ -112,8 +113,9 @@ var pendingPhotos = [];
     offline = true;
   }
   function offlineBanner() {
-    var qn = offlineQueueRead().length;
-    return '<div class="offline-bar" role="status"><b>Нет связи</b><span>Показаны сохранённые данные' + (qn ? ' · в очереди: ' + qn : '') + '. Изменения отправятся автоматически, когда появится сеть.</span><button type="button" class="btn small ghost-dark" id="offlineRetry">Повторить</button></div>';
+    var q = offlineQueueRead(), qn = q.length;
+    var qp = q.filter(function (x) { return /\/photos$/.test(x.url || ''); }).length;
+    return '<div class="offline-bar" role="status"><b>Нет сети</b><span>Показаны сохранённые данные' + (qn ? ' · в очереди: ' + qn + (qp ? ' (фото: ' + qp + ')' : '') : '') + '. Изменения отправятся автоматически, когда появится сеть.</span><button type="button" class="btn small ghost-dark" id="offlineRetry">Повторить</button></div>';
   }
   var offlineFlushing = false;
   async function flushOfflineQueue() {
@@ -456,6 +458,7 @@ var pendingPhotos = [];
     var slf = $('#siteLinkFoot'); if (slf) slf.setAttribute('href', SITE_URL);
     var sel = $('#cur'); if (sel) { sel.value = CUR; sel.addEventListener('change', function () { CUR = sel.value; lsSet(CURKEY, CUR); render(); }); }
     var exp = $('#exportBtn'); if (exp) exp.addEventListener('click', function () {
+      trackEvent('export_backup');
       var text = JSON.stringify(data.objects, null, 2);
       var fn = 'impulse-backup-' + new Date().toISOString().slice(0, 10) + '.json';
       var nativeFS = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
@@ -471,6 +474,7 @@ var pendingPhotos = [];
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000); toast('Файл выгружен');
     });
     var tb = $('#teamBtn'); if (tb) tb.addEventListener('click', openTeam);
+    var qab = $('#quickAddBtn'); if (qab) qab.addEventListener('click', quickActionsModal);
     var tbb = $('#topBackBtn'); if (tbb) tbb.addEventListener('click', goBackNav);
     var chipEl = $('#userChip'); if (chipEl) { chipEl.style.cursor = 'pointer'; chipEl.title = 'Профиль и пароль'; chipEl.addEventListener('click', openProfile); }
     var lb = $('#logoutBtn'); if (lb) lb.addEventListener('click', async function () {
@@ -522,6 +526,7 @@ var pendingPhotos = [];
     var canMenu = mode === 'demo' || (mode === 'server' && me && me.role !== 'client');
     var menub = $('#menuBtn'); if (menub) menub.hidden = !canMenu;
     var fmb = $('#floatMenuBtn'); if (fmb) fmb.hidden = !canMenu;
+    var qab = $('#quickAddBtn'); if (qab) qab.hidden = !canQuickActions();
     var thb = $('#themeBtn'); if (thb) thb.hidden = !(mode === 'demo' || (mode === 'server' && me));
     var bnav = $('#bottomNav');
     if (bnav) {
@@ -539,8 +544,79 @@ var pendingPhotos = [];
     }
   }
 
+  /* ---------------- аналитика событий и чек-лист демо ---------------- */
+  var ANALYTICS_KEY = 'impulse_events_v1';
+  function trackEvent(name, meta) {
+    try {
+      var list = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || '[]');
+      if (!Array.isArray(list)) list = [];
+      list.push({ n: name, t: new Date().toISOString(), mode: mode, m: meta || null });
+      if (list.length > 400) list = list.slice(list.length - 400);
+      localStorage.setItem(ANALYTICS_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+  window.impulseEvents = function () { try { return JSON.parse(localStorage.getItem(ANALYTICS_KEY) || '[]'); } catch (e) { return []; } };
+  window.impulseEventsClear = function () { try { localStorage.removeItem(ANALYTICS_KEY); } catch (e) {} };
+  var DEMO_PROGRESS_KEY = 'impulse_demo_progress_v1';
+  var DEMO_STEPS = [
+    ['object', 'Открыть объект', 'обзор, маржа и быстрые действия'],
+    ['brigade', 'Посмотреть бригаду', 'состав, должности и допуски'],
+    ['photo', 'Добавить фото', 'фотоотчёт объекта пачкой'],
+    ['tasks', 'Открыть задачи', 'кто отвечает и сроки'],
+    ['stock', 'Заглянуть на склад', 'приход и списание на объект'],
+    ['tools', 'Открыть инструменты', '20 позиций и выдача на объект']
+  ];
+  function demoProgress() { try { var p = JSON.parse(localStorage.getItem(DEMO_PROGRESS_KEY) || '{}'); return p && typeof p === 'object' ? p : {}; } catch (e) { return {}; } }
+  function demoMarkStep(k) {
+    if (mode !== 'demo') return;
+    var p = demoProgress();
+    if (p[k]) return;
+    p[k] = new Date().toISOString();
+    try { localStorage.setItem(DEMO_PROGRESS_KEY, JSON.stringify(p)); } catch (e) {}
+    refreshDemoChecklist();
+    trackEvent('demo_step', { step: k });
+  }
+  function demoChecklistBody() {
+    var p = demoProgress();
+    var done = DEMO_STEPS.filter(function (s) { return !!p[s[0]]; }).length;
+    var allDone = done === DEMO_STEPS.length;
+    var rows = DEMO_STEPS.map(function (s) {
+      var on = !!p[s[0]];
+      return '<button type="button" class="demo-step' + (on ? ' done' : '') + '" data-demo-step="' + s[0] + '"><span class="demo-step-ico" aria-hidden="true">' + (on ? '✓' : '') + '</span><span class="demo-step-txt"><b>' + s[1] + '</b><small>' + s[2] + '</small></span><span class="demo-step-go">' + (on ? 'Готово' : 'Открыть →') + '</span></button>';
+    }).join('');
+    return '<div class="demo-cl-head"><div class="demo-cl-title"><b>Первые шаги в демо</b><span>' + done + ' из ' + DEMO_STEPS.length + ' · данные можно менять</span></div>' +
+      '<div class="demo-cl-progress" aria-hidden="true"><i style="width:' + Math.round(done / DEMO_STEPS.length * 100) + '%"></i></div>' +
+      (allDone ? '<span class="pill green">Готово</span>' : '') + '</div>' +
+      '<div class="demo-cl-steps">' + rows + '</div>' +
+      (allDone ? '<div class="demo-all-done">Все шаги пройдены. Откройте «Меню → Тарифы», чтобы посмотреть тарифы, или «Выйти из демо» для экрана входа.</div>' : '');
+  }
+  function refreshDemoChecklist() { var box = $('#demoChecklist'); if (box) box.innerHTML = demoChecklistBody(); }
+  function demoChecklistBlock() {
+    if (mode !== 'demo') return '';
+    return '<section class="demo-checklist" id="demoChecklist" aria-label="Первые шаги в демо">' + demoChecklistBody() + '</section>';
+  }
+  async function demoGo(k) {
+    closeDrawer();
+    var o = (data.objects || [])[0];
+    if (k === 'object') { if (o) { state.view = 'obj'; state.id = o.id; state.tab = 'overview'; render(); trackEvent('demo_step_click', { step: k }); } return; }
+    if (k === 'brigade') {
+      if (!o) return;
+      try { if (!staffData) staffData = await api('GET', '/api/staff'); } catch (e) {}
+      state.view = 'obj'; state.id = o.id; state.tab = 'lab'; render();
+      var bs = (staffData && staffData.brigades) || [];
+      var b = bs.filter(function (x) { return x.objectId === o.id; })[0] || bs[0];
+      if (b) openBrigadeCard(b.id);
+      return;
+    }
+    if (k === 'photo') { if (!o) return; state.view = 'obj'; state.id = o.id; state.tab = 'photo'; render(); var pb = $('#photoBtn'); if (pb) { try { pb.scrollIntoView({ block: 'center' }); } catch (e) {} pb.focus(); } return; }
+    if (k === 'tasks') return openTasks();
+    if (k === 'stock') return openStock();
+    if (k === 'tools') return openTools();
+  }
+
   /* ---------------- auth ---------------- */
   function enterDemoMode() {
+    trackEvent('demo_enter', { via: 'button' });
     mode = 'demo'; offline = false; me = null; company = null;
     try { var u = new URL(location.href); u.searchParams.delete('demo'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {}
     loadDemo(); state = { view: 'list', id: null, tab: 'money' };
@@ -614,7 +690,7 @@ var pendingPhotos = [];
           lr = await api('POST', '/api/login/2fa', { phone: fd.get('phone'), code: code2 });
         }
         if (lr.token) { if (fd.get('remember')) lsSet(AUTO_KEY, lr.token); else { try { localStorage.removeItem(AUTO_KEY); } catch (err) {} } }
-        await loadState(); state = { view: 'list', id: null, tab: 'money' }; initChrome(); render(); toast('С возвращением, ' + me.name);
+        await loadState(); state = { view: 'list', id: null, tab: 'overview' }; initChrome(); render(); trackEvent('login'); toast('С возвращением, ' + me.name);
       } catch (err) { $('#authErr').textContent = err.message; }
     });
   }
@@ -657,7 +733,7 @@ var pendingPhotos = [];
       try {
         var rr = await api('POST', '/api/register', { name: fd.get('name'), phone: fd.get('phone'), password: fd.get('password'), company: fd.get('company'), invite: fd.get('invite'), promo: fd.get('promo') });
         if (rr.token) lsSet(AUTO_KEY, rr.token);
-        await loadState(); state = { view: 'list', id: null, tab: 'money' }; initChrome(); render(); toast('Готово! Вы вошли как ' + me.name);
+        await loadState(); state = { view: 'list', id: null, tab: 'overview' }; initChrome(); render(); trackEvent('register'); toast('Готово! Вы вошли как ' + me.name);
         if (me && me.role !== 'client') setTimeout(function () { startTour(false); }, 350);
       } catch (err) { $('#authErr').textContent = err.message; }
     });
@@ -919,7 +995,7 @@ var pendingPhotos = [];
     }
     return '<div class="page-head"><div><h1>Объекты</h1><p class="sub">' + (who ? who + ' · ' : '') + 'сколько заработал каждый объект — до того, как он сдан</p></div>' +
       '<div class="head-right"><button type="button" class="btn ghost-dark" data-act="templates">Шаблоны</button><button type="button" class="btn ghost-dark" data-act="report">Отчёт</button><button type="button" class="btn" data-act="new">+ Объект</button></div></div>' +
-      onboardingBlock() + whatsNewBanner() +
+      demoChecklistBlock() + onboardingBlock() + whatsNewBanner() +
       '<div class="stats">' +
         '<div class="stat"><div class="lbl">Объектов</div><div class="val">' + data.objects.length + '</div></div>' +
         '<div class="stat"><div class="lbl">Сумма смет</div><div class="val">' + money(totalContract) + '</div></div>' +
@@ -1017,9 +1093,9 @@ var pendingPhotos = [];
     }
 
     var t = totals(o);
-    var tabLabels = { money: 'Деньги', stages: 'Этапы', mat: 'Материалы', lab: 'Бригада', photo: 'Фотоотчёт', tools: 'Инструменты', docs: 'Документы', chat: 'Комментарии' };
-    var sectionLabel = tabLabels[state.tab] || tabLabels.money;
-    var body = state.tab === 'money' ? tabMoney(o, t) : state.tab === 'stages' ? tabStages(o) : state.tab === 'mat' ? tabMat(o, t) : state.tab === 'lab' ? tabLab(o, t) : state.tab === 'docs' ? tabDocs(o, t) : state.tab === 'tools' ? tabObjectTools(o) : state.tab === 'chat' ? commentsBlock(o) : tabPhoto(o);
+    var tabLabels = { overview: 'Обзор', money: 'Деньги', stages: 'Этапы', mat: 'Материалы', lab: 'Бригада', photo: 'Фотоотчёт', tools: 'Инструменты', docs: 'Документы', chat: 'Комментарии' };
+    var sectionLabel = tabLabels[state.tab] || tabLabels.overview;
+    var body = state.tab === 'overview' ? tabOverview(o, t) : state.tab === 'money' ? tabMoney(o, t) : state.tab === 'stages' ? tabStages(o) : state.tab === 'mat' ? tabMat(o, t) : state.tab === 'lab' ? tabLab(o, t) : state.tab === 'docs' ? tabDocs(o, t) : state.tab === 'tools' ? tabObjectTools(o) : state.tab === 'chat' ? commentsBlock(o) : tabPhoto(o);
     var headRight = '<div class="head-right"><span class="pill ' + st.cls + '">' + st.label + '</span>' +
       '<button type="button" class="btn small ghost-dark" data-act="share-obj">Ссылка клиенту</button>' +
       ((!me || me.role === 'owner' || me.role === 'foreman') ? '<button type="button" class="btn small ghost-dark" data-act="client-invite">Доступ заказчика</button>' : '') +
@@ -1112,6 +1188,44 @@ var pendingPhotos = [];
     });
   }
 
+  function tabOverview(o, t) {
+    var sd = stagesDone(o), sl = (o.stages || []).length, sp = sl ? Math.round(sd / sl * 100) : 0;
+    var overdue = (o.stages || []).filter(function (s) { return s.status !== 'done' && s.due && new Date(s.due + 'T00:00:00') < today0(); }).length;
+    var photos = o.photos || [];
+    var brigadeCount = staffData ? (staffData.brigades || []).filter(function (b) { return b.objectId === o.id; }).length : null;
+    var toolCount = toolsData ? (toolsData.tools || []).filter(function (x) { return x.status === 'issued' && x.locationId === o.id; }).length : null;
+    var alerts = [];
+    if (overdue) alerts.push('Просрочено этапов: ' + overdue);
+    if (t.debt > 0) alerts.push('Долг заказчика: ' + money(t.debt));
+    if (o.payDue && t.debt > 0 && new Date(o.payDue + 'T00:00:00') < today0()) alerts.push('Срок оплаты по договору прошёл: ' + fmtDate(o.payDue));
+    if (t.margin < 0) alerts.push('Объект в минусе: ' + money(t.margin));
+    if (toolsData) { var lateTools = (toolsData.tools || []).filter(function (x) { return x.status === 'issued' && x.locationId === o.id && x.dueCheck && new Date(x.dueCheck + 'T00:00:00') < today0(); }).length; if (lateTools) alerts.push('Просрочена поверка инструментов: ' + lateTools); }
+    var alertsHtml = alerts.length
+      ? '<div class="obj-alert-list">' + alerts.map(function (x) { return '<div class="obj-alert">' + esc(x) + '</div>'; }).join('') + '</div>'
+      : '<div class="obj-all-ok">Критичных замечаний нет — работайте по плану.</div>';
+    var quick = '<div class="obj-quick">' +
+      '<button type="button" class="btn small" data-obj-quick="stage">+ Этап</button>' +
+      '<button type="button" class="btn small ghost-dark" data-obj-quick="mat">+ Материал</button>' +
+      '<button type="button" class="btn small ghost-dark" data-obj-quick="payment">+ Оплата</button>' +
+      '<button type="button" class="btn small ghost-dark" data-obj-quick="photo">+ Фото</button>' +
+      '<button type="button" class="btn small ghost-dark" data-obj-quick="brigade">Бригада</button>' +
+      (hasMod('tools') ? '<button type="button" class="btn small ghost-dark" data-obj-quick="tools">Инструменты</button>' : '') +
+      '</div>';
+    var cards = '<div class="obj-overview-grid">' +
+      '<div class="obj-ov-card"><span>Маржа</span><b style="color:' + (t.margin >= 0 ? 'var(--green)' : 'var(--red)') + '">' + money(t.margin) + '</b><small>' + pct(t.pct) + ' от сметы</small></div>' +
+      '<div class="obj-ov-card"><span>Долг заказчика</span><b style="color:' + (t.debt > 0 ? 'var(--red)' : 'var(--green)') + '">' + money(t.debt) + '</b><small>Оплачено: ' + money(t.paid) + '</small></div>' +
+      '<div class="obj-ov-card"><span>Этапы</span><b>' + sd + ' из ' + sl + '</b><div class="card-progress" aria-hidden="true"><i style="width:' + sp + '%"></i></div></div>' +
+      '<div class="obj-ov-card"><span>Команда и инструменты</span><b>' + (brigadeCount === null ? '…' : brigadeCount) + ' бригад · ' + (toolCount === null ? '…' : toolCount) + ' инстр.</b><small>Фото: ' + photos.length + '</small></div>' +
+      '</div>';
+    var recentPhotos = photos.length
+      ? '<div class="photos">' + photos.slice(-3).map(function (p) {
+          return '<div class="photo"><img src="' + esc(p.src) + '" alt="' + esc(p.comment || 'Фото объекта') + '" title="Открыть фото" tabindex="0" role="button" loading="lazy"><div class="cap"><b>' + esc(p.comment || 'Фото объекта') + '</b><span>' + esc(p.date || '') + '</span></div></div>';
+        }).join('') + '</div>'
+      : '<div class="empty">Фото ещё не добавлены</div>';
+    return quick + cards +
+      '<div class="obj-ov-section"><h2>Что требует внимания</h2>' + alertsHtml + '</div>' +
+      '<div class="obj-ov-section"><h2>Последние фото</h2>' + recentPhotos + '</div>';
+  }
   function tabMoney(o, t) {
     var rows = (o.payments || []).map(function (p) {
       return '<tr><td>' + esc(p.date) + '</td><td class="num">' + money(p.amount) + '</td><td class="num"><button class="del" data-del="pay:' + p.id + '" title="Удалить">×</button></td></tr>';
@@ -1166,6 +1280,8 @@ var pendingPhotos = [];
   }
   function openBrigadeCard(id) {
     if (!staffData) return;
+    if (mode === 'demo') demoMarkStep('brigade');
+    trackEvent('brigade_open');
     var b = (staffData.brigades || []).filter(function (x) { return x.id === id; })[0]; if (!b) return;
     var members = (staffData.workers || []).filter(function (w) { return w.brigadeId === id; });
     var rows = members.map(function (w) {
@@ -1425,7 +1541,7 @@ var pendingPhotos = [];
   }
 
   async function openTools() {
-    try { toolsData = await api('GET', '/api/tools'); state.view = 'tools'; render(); }
+    try { toolsData = await api('GET', '/api/tools'); state.view = 'tools'; render(); if (mode === 'demo') demoMarkStep('tools'); trackEvent('tools_open'); }
     catch (e) { toast(e.message); }
   }
   function toolIssueModal(id) {
@@ -1539,7 +1655,7 @@ var pendingPhotos = [];
   }
 
   async function openTasks() {
-    try { tasksData = await api('GET', '/api/tasks'); writeOfflineCache(); state.view = 'tasks'; render(); }
+    try { tasksData = await api('GET', '/api/tasks'); writeOfflineCache(); state.view = 'tasks'; render(); if (mode === 'demo') demoMarkStep('tasks'); trackEvent('tasks_open'); }
     catch (e) {
       if (e.offline && tasksData && tasksData.tasks) { offline = true; state.view = 'tasks'; render(); }
       else toast(e.message);
@@ -1576,7 +1692,7 @@ var pendingPhotos = [];
   }
 
   async function openStock() {
-    try { stockData = await api('GET', '/api/stock'); state.view = 'stock'; render(); }
+    try { stockData = await api('GET', '/api/stock'); state.view = 'stock'; render(); if (mode === 'demo') demoMarkStep('stock'); trackEvent('stock_open'); }
     catch (e) { toast(e.message); }
   }
   function stockView() {
@@ -1953,6 +2069,28 @@ var pendingPhotos = [];
     try { notifData = await api('GET', '/api/notifications'); } catch (e) {}
     render();
   }
+  function canQuickActions() { return mode === 'demo' || (mode === 'server' && me && (me.role === 'owner' || me.role === 'foreman')); }
+  async function quickAction(k) {
+    closeDrawer();
+    trackEvent('quick_action', { action: k });
+    if (k === 'object') { newObjectModal(); return; }
+    var opener = k === 'task' ? openTasks : k === 'stock' ? openStock : openTools;
+    var sel = k === 'task' ? '#taskForm input[name="title"]' : k === 'stock' ? '#stockInForm input[name="name"]' : '#toolForm input[name="name"]';
+    await opener();
+    var f = $(sel);
+    if (f) { try { f.scrollIntoView({ block: 'center' }); f.focus(); } catch (e) {} }
+  }
+  function quickActionsModal() {
+    var items = [['object', 'Новый объект', 'Название, заказчик, смета'], ['task', 'Поставить задачу', 'Кто отвечает и срок'], ['stock', 'Оприходовать материал', 'Приход на склад'], ['tool', 'Добавить инструмент', 'Серийный номер и поверка']];
+    var m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = '<div class="sheet"><h2>Быстрое действие</h2><p class="muted" style="margin:0 0 12px">Частые операции в один клик.</p>' +
+      '<div class="quick-grid">' + items.map(function (x) { return '<button type="button" class="quick-opt" data-qact="' + x[0] + '"><b>' + x[1] + '</b><small>' + x[2] + '</small></button>'; }).join('') + '</div>' +
+      '<div class="actions"><button class="btn ghost-dark" type="button" id="quickCancel">Отмена</button></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
+    var qc = $('#quickCancel', m); if (qc) qc.addEventListener('click', function () { m.remove(); });
+    $$('[data-qact]', m).forEach(function (b) { b.addEventListener('click', function () { var k = b.getAttribute('data-qact'); m.remove(); quickAction(k); }); });
+  }
   function assistantView() {
     var suggestions = ['Что просрочено?', 'Сколько заработал ЖК Северный?', 'Где перерасход?', 'Какие аномалии?'];
     return '<button class="back" data-act="assistant-back">← Все объекты</button>' +
@@ -2029,7 +2167,7 @@ var pendingPhotos = [];
     };
     var cur = state.view === 'obj' ? obj(state.id) : null;
     if (cur) {
-      var tabItems = [['money', 'Деньги'], ['stages', 'Этапы'], ['mat', 'Материалы'], ['lab', 'Бригада'], ['photo', 'Фотоотчёт']];
+      var tabItems = [['overview', 'Обзор'], ['money', 'Деньги'], ['stages', 'Этапы'], ['mat', 'Материалы'], ['lab', 'Бригада'], ['photo', 'Фотоотчёт']];
       if (hasMod('tools')) tabItems.push(['tools', 'Инструменты']);
       tabItems.push(['docs', 'Документы']);
       tabItems.push(['chat', 'Комментарии']);
@@ -2081,6 +2219,13 @@ var pendingPhotos = [];
     mask.innerHTML = '<aside id="sideDrawer" class="side-drawer" role="dialog" aria-modal="true" aria-label="Разделы приложения"><div class="drawer-head"><div><b>IMPULSE</b> <span>Project</span></div><button type="button" class="drawer-close" aria-label="Закрыть меню">×</button></div><div class="drawer-list" id="drawerList"></div><div class="drawer-foot">' + (mode === 'server' && company ? esc(company.name) : 'Демо-режим') + '</div></aside>';
     document.body.appendChild(mask);
     var list = $('#drawerList', mask);
+    if (canQuickActions()) {
+      var qbox = document.createElement('div'); qbox.className = 'drawer-quick-block';
+      qbox.innerHTML = '<div class="drawer-quick-title">Быстрое действие</div><div class="drawer-quick">' +
+        [['object', '+ Объект'], ['task', '+ Задача'], ['stock', '+ Приход'], ['tool', '+ Инструмент']].map(function (x) { return '<button type="button" class="btn small ghost-dark" data-quick="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      list.appendChild(qbox);
+      $$('[data-quick]', qbox).forEach(function (b) { b.addEventListener('click', function () { var k = b.getAttribute('data-quick'); closeDrawer(); quickAction(k); }); });
+    }
     items.forEach(function (it) {
       if (it.section) { var sh = document.createElement('div'); sh.className = 'drawer-section'; sh.textContent = it.section; list.appendChild(sh); return; }
       if (it.divider) { var sep = document.createElement('div'); sep.className = 'drawer-sep'; sep.textContent = it.divider; list.appendChild(sep); return; }
@@ -2223,7 +2368,7 @@ var pendingPhotos = [];
     if (!prev) { state.view = 'list'; state.id = null; render(); return; }
     var p = prev.split('|');
     state.view = p[0]; state.id = p[1] || null;
-    if (state.view === 'obj') state.tab = 'money';
+    if (state.view === 'obj') state.tab = 'overview';
     render();
   }
 
@@ -2282,7 +2427,22 @@ var pendingPhotos = [];
     if (mode === 'server' && me && me.phoneVerified === false) html = phoneBanner() + html;
     root.innerHTML = html;
     bind();
+    ensureOverviewLoaded();
     window.scrollTo(0, 0);
+  }
+
+  var overviewFetch = { tools: false, staff: false };
+  function ensureOverviewLoaded() {
+    if (mode === 'server' && !me) return;
+    if (state.view !== 'obj' || state.tab !== 'overview') return;
+    if (hasMod('tools') && !toolsData && !overviewFetch.tools) {
+      overviewFetch.tools = true;
+      api('GET', '/api/tools').then(function (d) { toolsData = d; overviewFetch.tools = false; if (state.view === 'obj' && state.tab === 'overview') render(); }, function () { overviewFetch.tools = false; toolsData = { tools: [] }; });
+    }
+    if (hasMod('team') && !staffData && !overviewFetch.staff) {
+      overviewFetch.staff = true;
+      api('GET', '/api/staff').then(function (d) { staffData = d; overviewFetch.staff = false; if (state.view === 'obj' && state.tab === 'overview') render(); }, function () { overviewFetch.staff = false; staffData = { staff: [], brigades: [] }; });
+    }
   }
 
   function centerActiveTab() {
@@ -2396,9 +2556,19 @@ var pendingPhotos = [];
     $$('[data-act="whats-new-dismiss"]').forEach(function (b) { b.addEventListener('click', dismissWhatsNew); });
     var offlineRetry = $('#offlineRetry'); if (offlineRetry) offlineRetry.addEventListener('click', flushOfflineQueue);
     $$('[data-open]').forEach(function (el) {
-      el.addEventListener('click', function () { state.view = 'obj'; state.id = el.getAttribute('data-open'); state.tab = isBrigade() ? 'photo' : 'money'; render(); });
+      el.addEventListener('click', function () { state.view = 'obj'; state.id = el.getAttribute('data-open'); state.tab = isBrigade() ? 'photo' : 'overview'; render(); if (mode === 'demo') demoMarkStep('object'); trackEvent('object_open', { demo: mode === 'demo' }); });
       if (!el.hasAttribute('tabindex')) { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); }
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
+    });
+    $$('[data-obj-quick]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-obj-quick');
+        var map = { stage: 'stages', mat: 'mat', payment: 'money', photo: 'photo', brigade: 'lab', tools: 'tools' };
+        state.tab = map[k] || 'overview';
+        render();
+        var focusSel = k === 'stage' ? '[data-form="stage"] input[name="name"]' : k === 'mat' ? '[data-form="mat"] input[name="name"]' : k === 'payment' ? '[data-form="pay"] input[name="amount"]' : null;
+        if (focusSel) { var f = $(focusSel); if (f) { try { f.focus(); f.scrollIntoView({ block: 'center' }); } catch (e) {} } }
+      });
     });
     $$('[data-tab]').forEach(function (b) { b.addEventListener('click', function () {
       state.tab = b.getAttribute('data-tab'); render(); centerActiveTab();
@@ -2430,7 +2600,7 @@ var pendingPhotos = [];
     var asb = $('[data-act="assistant-back"]'); if (asb) asb.addEventListener('click', function () { state.view = 'list'; render(); });
     var asf = $('[data-assistant-form]'); if (asf) asf.addEventListener('submit', function (e) { e.preventDefault(); askAssistant(new FormData(asf).get('q')); });
     $$('[data-assist-ask]').forEach(function (b) { b.addEventListener('click', function () { askAssistant(b.getAttribute('data-assist-ask')); }); });
-    $$('[data-assist-open]').forEach(function (b) { b.addEventListener('click', function () { state.view = 'obj'; state.id = b.getAttribute('data-assist-open'); state.tab = 'money'; render(); }); });
+    $$('[data-assist-open]').forEach(function (b) { b.addEventListener('click', function () { state.view = 'obj'; state.id = b.getAttribute('data-assist-open'); state.tab = 'overview'; render(); }); });
     var catb = $('[data-act="client-acceptance-toggle"]'); if (catb) catb.addEventListener('click', async function () {
       try { var ca = await api('POST', '/api/company/client-acceptance', { enabled: !clientAcceptance }); clientAcceptance = !!ca.clientAcceptance; render(); toast(clientAcceptance ? 'Приёмка этапов заказчиком включена' : 'Приёмка этапов заказчиком выключена'); } catch (e) { toast(e.message); }
     });
@@ -2559,7 +2729,7 @@ var pendingPhotos = [];
     var skback = $('[data-act="stock-back"]'); if (skback) skback.addEventListener('click', function () { state.view = 'list'; render(); });
     var sif = $('#stockInForm'); if (sif) sif.addEventListener('submit', async function (e) {
       e.preventDefault(); var fd = new FormData(sif);
-      try { await api('POST', '/api/stock/in', { name: fd.get('name'), unit: fd.get('unit'), qty: Number(fd.get('qty')), price: Number(fd.get('price')) || 0 }); await openStock(); toast('Приход оформлен'); }
+      try { await api('POST', '/api/stock/in', { name: fd.get('name'), unit: fd.get('unit'), qty: Number(fd.get('qty')), price: Number(fd.get('price')) || 0 }); await openStock(); trackEvent('stock_in'); toast('Приход оформлен'); }
       catch (err) { toast(err.message); }
     });
     var mimp = $('#matImport'); if (mimp) mimp.addEventListener('change', function () {
@@ -2576,23 +2746,23 @@ var pendingPhotos = [];
     });
     var sof = $('#stockOutForm'); if (sof) sof.addEventListener('submit', async function (e) {
       e.preventDefault(); var fd = new FormData(sof);
-      try { await api('POST', '/api/stock/writeoff', { itemId: fd.get('itemId'), objectId: fd.get('objectId'), qty: Number(fd.get('qty')) }); await loadState(); await openStock(); toast('Списано на объект'); }
+      try { await api('POST', '/api/stock/writeoff', { itemId: fd.get('itemId'), objectId: fd.get('objectId'), qty: Number(fd.get('qty')) }); await loadState(); await openStock(); trackEvent('stock_writeoff'); toast('Списано на объект'); }
       catch (err) { toast(err.message); }
     });
     $$('[data-stock-defect]').forEach(function (b) { b.addEventListener('click', async function () {
       var q = prompt('Сколько списать в брак?'); if (!q) return;
-      try { await api('POST', '/api/stock/defect', { itemId: b.getAttribute('data-stock-defect'), qty: Number(q.replace(',', '.')) }); await openStock(); toast('Списано в брак'); }
+      try { await api('POST', '/api/stock/defect', { itemId: b.getAttribute('data-stock-defect'), qty: Number(q.replace(',', '.')) }); await openStock(); trackEvent('stock_defect'); toast('Списано в брак'); }
       catch (err) { toast(err.message); }
     }); });
     var tkback = $('[data-act="tasks-back"]'); if (tkback) tkback.addEventListener('click', function () { state.view = 'list'; render(); });
     var tkf = $('#taskForm'); if (tkf) tkf.addEventListener('submit', async function (e) {
       e.preventDefault(); var fd = new FormData(tkf);
-      try { await api('POST', '/api/tasks', { title: fd.get('title'), objectId: fd.get('objectId') || '', assignee: fd.get('assignee') || '', due: fd.get('due') || '' }); await openTasks(); toast('Задача поставлена'); }
+      try { await api('POST', '/api/tasks', { title: fd.get('title'), objectId: fd.get('objectId') || '', assignee: fd.get('assignee') || '', due: fd.get('due') || '' }); await openTasks(); trackEvent('task_add'); toast('Задача поставлена'); }
       catch (err) { toast(err.message); }
     });
     $$('[data-task-next]').forEach(function (b) { b.addEventListener('click', async function () {
       var pr = b.getAttribute('data-task-next').split('|');
-      try { await api('POST', '/api/tasks/' + pr[0] + '/status', { status: pr[1] }); await openTasks(); toast('Статус задачи изменён'); }
+      try { await api('POST', '/api/tasks/' + pr[0] + '/status', { status: pr[1] }); await openTasks(); trackEvent('task_status', { status: pr[1] }); toast('Статус задачи изменён'); }
       catch (err) {
         if (err.offline) {
           offline = true;
@@ -2608,14 +2778,14 @@ var pendingPhotos = [];
     var tlbk = $('[data-act="tools-back"]'); if (tlbk) tlbk.addEventListener('click', function () { state.view = 'list'; render(); });
     var tlf = $('#toolForm'); if (tlf) tlf.addEventListener('submit', async function (e) {
       e.preventDefault(); var fd = new FormData(tlf);
-      try { await api('POST', '/api/tools', { name: fd.get('name'), serial: fd.get('serial'), category: fd.get('category'), locationId: fd.get('locationId') || '', dueCheck: fd.get('dueCheck') || '' }); await openTools(); toast('Инструмент добавлен'); }
+      try { await api('POST', '/api/tools', { name: fd.get('name'), serial: fd.get('serial'), category: fd.get('category'), locationId: fd.get('locationId') || '', dueCheck: fd.get('dueCheck') || '' }); await openTools(); trackEvent('tool_add'); toast('Инструмент добавлен'); }
       catch (err) { toast(err.message); }
     });
     $$('[data-tool-act]').forEach(function (b) { b.addEventListener('click', async function () {
       var pr = b.getAttribute('data-tool-act').split('|'), id = pr[0], act = pr[1], payload = { action: act };
       if (act === 'issue') { toolIssueModal(id); return; }
       if (act === 'writeoff' && !confirm('Списать инструмент? Он останется в истории.')) return;
-      try { await api('POST', '/api/tools/' + id + '/action', payload); await openTools(); toast('Готово'); }
+      try { await api('POST', '/api/tools/' + id + '/action', payload); await openTools(); trackEvent('tool_action', { action: act }); toast('Готово'); }
       catch (err) { toast(err.message); }
     }); });
     $$('[data-del-tool]').forEach(function (b) { b.addEventListener('click', async function () {
@@ -2762,19 +2932,23 @@ var pendingPhotos = [];
         if (!fd.get('name')) return;
         o.materials.push({ id: uid(), name: fd.get('name'), qty: n(fd.get('qty')), price: n(fd.get('price')), stageId: fd.get('stageId') || '' });
         await persist(o);
+        trackEvent('material_add');
       } else if (kind === 'lab') {
         if (!fd.get('name')) return;
         o.labor.push({ id: uid(), name: fd.get('name'), amount: n(fd.get('amount')), stageId: fd.get('stageId') || '' });
         await persist(o);
+        trackEvent('labor_add');
       } else if (kind === 'pay') {
         if (!n(fd.get('amount'))) return;
         o.payments.push({ id: uid(), amount: n(fd.get('amount')), date: new Date().toLocaleDateString('ru-RU') });
         await persist(o);
+        trackEvent('payment_add');
       } else if (kind === 'stage') {
         if (!fd.get('name')) return;
         if (!Array.isArray(o.stages)) o.stages = [];
         o.stages.push({ id: uid(), name: String(fd.get('name')).trim(), status: 'todo', due: fd.get('due') ? String(fd.get('due')) : '', budget: Math.max(0, n(fd.get('budget'))) });
         await persist(o);
+        trackEvent('stage_add');
       } else if (kind === 'photocomment') {
         if (!pendingPhotos.length) return;
         var comment = fd.get('comment') || '';
@@ -2803,6 +2977,7 @@ var pendingPhotos = [];
         }
         pendingPhotos = [];
         doneMsg = added ? ('Добавлено фото: ' + added + (failed.length ? ' · не удалось: ' + failed.length : '')) : (failed[0] || 'Не удалось добавить фото');
+        if (added) { trackEvent('photo_add', { count: added, demo: mode === 'demo' }); if (mode === 'demo') demoMarkStep('photo'); }
       }
       render();
       toast(doneMsg);
@@ -2884,7 +3059,7 @@ var pendingPhotos = [];
           created = { id: uid(), name: payload.name, client: payload.client, contract: payload.contract, status: payload.status, payDue: payload.payDue, created: new Date().toLocaleDateString('ru-RU'), materials: [], labor: [], payments: [], photos: [], stages: [] };
         }
         data.objects.unshift(created); lsSet(KEY, JSON.stringify(data)); close();
-        state.view = 'obj'; state.id = created.id; state.tab = 'money'; render(); toast('Объект создан');
+        state.view = 'obj'; state.id = created.id; state.tab = 'overview'; render(); toast('Объект создан');
       } catch (err) { toast(err.message); }
     });
     $('input[name="name"]', m).focus();
@@ -2909,7 +3084,8 @@ var pendingPhotos = [];
   /* ---------------- старт ---------------- */
   async function boot() {
     applyTheme(lightTheme ? 'light' : 'dark', false);
-    try { if (new URLSearchParams(location.search).get('demo') === '1') { mode = 'demo'; loadDemo(); initChrome(); render(); return; } } catch (e) {}
+    trackEvent('app_open');
+    try { if (new URLSearchParams(location.search).get('demo') === '1') { mode = 'demo'; loadDemo(); initChrome(); render(); trackEvent('demo_enter', { via: 'url' }); return; } } catch (e) {}
     try {
       var r = await fetch(apiUrl('/api/me'), { credentials: 'same-origin', headers: authHeader({}) });
       if (r.status === 401) {
@@ -2945,6 +3121,7 @@ var pendingPhotos = [];
 
   window.addEventListener('online', function () { if (mode === 'server' && me) flushOfflineQueue(); });
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#menuBtn, #floatMenuBtn') : null; if (b) openDrawer(); });
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('[data-demo-step]') : null; if (b) demoGo(b.getAttribute('data-demo-step')); });
   $$('[data-bottom-nav]').forEach(function (b) {
     b.addEventListener('click', function () {
       var k = b.getAttribute('data-bottom-nav');

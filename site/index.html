@@ -19,7 +19,7 @@
 <meta name="theme-color" content="#06182A">
 <script>document.documentElement.classList.add('js');</script>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="floorplan" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#62D9FF" stroke-linecap="square" stroke-linejoin="miter">
@@ -193,7 +193,7 @@
       <a href="about.html">О компании</a>
       <a href="contacts.html">Контакты</a>
     </nav>
-    <a class="btn btn-cyan btn-sm" href="#pilot">Попробовать</a>
+    <a class="btn btn-cyan btn-sm" href="../app/index.html?demo=1">Открыть демо</a>
     <a class="btn btn-outline btn-sm" href="../app/index.html" style="margin-left:8px">Личный кабинет</a>
   </div>
 </header>
@@ -209,9 +209,8 @@
         <h1>Сколько зарабатывает объект — <span class="hl">видно до сдачи</span></h1>
         <p class="hero-sub">Impulse Project — простая программа для монтажных и отделочных фирм. Она считает, сколько денег осталось с каждого объекта: что заплатил заказчик, сколько ушло на материалы и сколько — мастерам.</p>
         <div class="hero-cta">
-          <a class="btn btn-cyan btn-lg" href="#pilot">Попробовать бесплатно</a>
-          <a class="btn btn-outline btn-lg" href="../app/index.html?demo=1">Демо-аккаунт</a>
-          <a class="btn btn-outline btn-lg" href="../app/index.html">Личный кабинет</a>
+          <a class="btn btn-cyan btn-lg" href="../app/index.html?demo=1">Открыть демо-аккаунт</a>
+          <a class="btn btn-outline btn-lg" href="#pilot">Оставить заявку</a>
         </div>
         <ul class="hero-facts">
           <li>Первый месяц бесплатно</li>
@@ -261,29 +260,36 @@
       </div>
 
       <div class="spec">
+        <div class="spec-group-title" data-reveal>Объекты и деньги</div>
         <div class="spec-row" data-reveal><span class="spec-num">01</span><h3>Деньги</h3><p>Сколько осталось с каждого объекта после материалов и зарплаты бригаде. Видно сразу, а не в конце месяца.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">02</span><h3>Объекты</h3><p>Название, заказчик, сумма, этапы и кто за объект отвечает — в одной карточке.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">03</span><h3>Материалы</h3><p>Что купили, что потратили на объект и что осталось. Видно, куда ушёл каждый рубль.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">04</span><h3>Бригада</h3><p>Кто что сделал и сколько за это получил. Без тетрадей.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">05</span><h3>Фотоотчёт</h3><p>Фото этапа с телефона — три нажатия. Привязано к объекту и этапу.</p></div>
+        <div class="spec-group-title" data-reveal>Оплаты и контроль</div>
         <div class="spec-row" data-reveal><span class="spec-num">06</span><h3>Оплаты заказчика</h3><p>Сколько заказчик уже заплатил и сколько ещё должен.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">07</span><h3>Уведомления и Telegram</h3><p>Напоминания о сроках оплаты, просроченных задачах, поверке инструментов и замечаниях заказчика — в приложении и в Telegram.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">08</span><h3>Бюджет и лимиты</h3><p>Лимит материалов, минимальная маржа и лимиты этапов. Перерасход и падение маржи видны сразу, а не после сдачи.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">09</span><h3>Приёмка этапов заказчиком</h3><p>Заказчик принимает выполненный этап или оставляет замечание с фото. Владелец видит, кто и когда принял работу.</p></div>
+        <div class="spec-group-title" data-reveal>Команда и автоматизация</div>
         <div class="spec-row" data-reveal><span class="spec-num">10</span><h3>Чат объекта и @упоминания</h3><p>Комментарии команды и заказчика по конкретному объекту — обсуждения не теряются в мессенджерах.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">11</span><h3>Шаблоны объектов</h3><p>«Электрика квартиры», «Вентиляция», «Типовой монтаж» и свои шаблоны: объект создаётся сразу с этапами, материалами и задачами.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">12</span><h3>Офлайн-режим</h3><p>Прораб и бригада работают без сети: объекты, этапы и задачи остаются в кэше, а фото и отметки уходят в очередь и синхронизируются.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">13</span><h3>Помощник и контроль аномалий</h3><p>Текстовые вопросы «что просрочено», «сколько заработал объект», «где перерасход» и предупреждения о резком росте материалов или падении маржи.</p></div>
+        <div class="spec-group-title" data-reveal>Поиск, обучение и ресурсы</div>
         <div class="spec-row" data-reveal><span class="spec-num">14</span><h3>Поиск, фильтры и архив</h3><p>Поиск и фильтры по статусу, долгу, марже и филиалу. Архив сданных объектов и быстрый фильтр «Прошлый месяц».</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">15</span><h3>Обучение новичков</h3><p>После регистрации запускается короткий тур по интерфейсу с подсветкой нужных разделов. Автоматически он показывается только один раз — при первом входе. Пропустить можно на любом шаге, а запустить снова — Меню → «Обучение».</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">16</span><h3>Инструменты на объекте</h3><p>Добавляйте инструмент прямо из раздела объекта: название, серийный номер, поверка и ответственный. Перемещайте инструмент между объектами в пару кликов.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">17</span><h3>Меню всегда под рукой</h3><p>Разделы приложения открываются с любой вкладки: яркая кнопка «Меню» есть в шапке, а плавающая кнопка остаётся на виду при прокрутке и на телефоне.</p></div>
+        <div class="spec-group-title" data-reveal>Интерфейс и быстрый старт</div>
         <div class="spec-row" data-reveal><span class="spec-num">18</span><h3>Светлая небесно-синяя тема</h3><p>Переключатель в шапке меняет тёмный чертёж на светлый небесно-синий вариант из нашего макета. Выбор темы сохраняется на устройстве.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">19</span><h3>Фото пачкой и просмотр крупно</h3><p>В фотоотчёте можно выбрать или перетащить сразу несколько фото — они сожмутся и сохранятся одним нажатием. Любое фото из отчёта открывается крупно, с листанием и закрытием по Esc.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">20</span><h3>Демо-аккаунт с готовыми объектами</h3><p>Без регистрации открывается демо-компания: 5 объектов, 20 строительных инструментов, 5 бригад с составом, склад, задачи и фотоотчёты. Можно менять данные и посмотреть все разделы.</p></div>
         <div class="spec-row" data-reveal><span class="spec-num">21</span><h3>Меню по группам и нижняя навигация</h3><p>Разделы в боковом меню сгруппированы по смыслу, а на телефоне всегда под рукой нижняя панель: Объекты, Задачи, Склад и Меню — частые действия в одно касание.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">22</span><h3>Обзор объекта и быстрые действия</h3><p>Объект открывается на обзоре: маржа, долг, этапы, бригады, инструменты, просрочки и последние фото. Кнопки «+ Этап», «+ Материал», «+ Оплата», «+ Фото» сразу открывают нужную форму, а «+ Быстрое действие» в шапке и меню создаёт объект, задачу, приход или инструмент.</p></div>
+        <div class="spec-row" data-reveal><span class="spec-num">23</span><h3>Чек-лист первых шагов в демо</h3><p>Демо-аккаунт ведёт по шагам: откройте объект, посмотрите бригаду, добавьте фото, проверьте задачи, склад и инструменты. Прогресс сохраняется в браузере, а кнопка подсказывает, что попробовать дальше.</p></div>
       </div>
-      <div class="spec-note"><span>Что внутри · двадцать один раздел</span><span>Лист 01 · Impulse Project</span></div>
+      <div class="spec-note"><span>Что внутри · двадцать три раздела</span><span>Лист 01 · Impulse Project</span></div>
     </div>
   </section>
 
@@ -337,6 +343,26 @@
             <p class="rp-text">По каждому этапу есть фотоотчёт. Заказчику всё понятно, и он спокойнее платит.</p>
           </div>
         </div>
+      </div>
+
+      <div class="shots-head" data-reveal>
+        <span class="eyebrow">Реальные экраны демо-аккаунта</span>
+        <p>Ниже — не макет, а снимки работающего приложения на телефоне. Откройте демо и повторите: электрика, вентиляция, отделка, слаботочка и отопление уже внутри.</p>
+        <a class="btn btn-outline btn-sm" href="../app/index.html?demo=1">Открыть демо-аккаунт →</a>
+      </div>
+      <div class="shots" data-reveal>
+        <figure class="shot">
+          <img src="assets/screens/overview-v71.png" alt="Обзор объекта в приложении: маржа, долг, этапы, бригады, инструменты и быстрые действия" loading="lazy">
+          <figcaption><b>Обзор объекта</b><span>Маржа, долг, этапы, бригады, инструменты и просрочки — на одном экране. Быстрые кнопки открывают нужную форму.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/screens/checklist-v71.png" alt="Список объектов демо-аккаунта с чек-листом первых шагов и прогрессом" loading="lazy">
+          <figcaption><b>Чек-лист первых шагов</b><span>Демо ведёт по шагам: объект, бригада, фото, задачи, склад и инструменты. Прогресс сохраняется в браузере.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/screens/drawer-v70.png" alt="Боковое меню приложения с группами разделов и активным пунктом" loading="lazy">
+          <figcaption><b>Меню по группам</b><span>Объекты и отчёты, работа и помощь, деньги, люди и ресурсы, настройки. На телефоне — нижняя навигация.</span></figcaption>
+        </figure>
       </div>
     </div>
   </section>
@@ -595,6 +621,12 @@
         </div>
       </div>
       <p class="note-line" id="priceNote">Цены за месяц. При оплате за год — скидка 20%.</p>
+      <div class="trust" data-reveal>
+        <div class="trust-item"><b>Данные в Беларуси</b><span>Объекты, финансы и фото хранятся на сервере в Беларуси и не передаются третьим лицам.</span></div>
+        <div class="trust-item"><b>Резервные копии с шифрованием</b><span>Ежедневный бэкап базы и файлов; копия восстанавливается и проверяется на целостность.</span></div>
+        <div class="trust-item"><b>Работает без интернета</b><span>Прораб и бригада отмечают этапы и добавляют фото офлайн — очередь отправится при появлении сети.</span></div>
+        <div class="trust-item"><b>Запуск за один день</b><span>Поможем перенести объекты и материалы. Первым 20 клиентам настройка и перенос — бесплатно.</span></div>
+      </div>
     </div>
   </section>
 
