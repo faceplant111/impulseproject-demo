@@ -26,8 +26,9 @@
 var offline = false, clientAcceptance = false;
 var members = [], clientNotifs = [], weeklyReport = null, paymentNotice = null;
 var assistantQuery = '', assistantAnswer = '';
-var APP_VERSION = 'v69';
+var APP_VERSION = 'v70';
 var APP_UPDATES = [
+  { v: 'v70', title: 'Меню по группам и нижняя навигация', items: ['Разделы в боковом меню сгруппированы: «Объекты и отчёты», «Работа и помощь», «Деньги», «Люди и ресурсы», «Настройки».', 'На телефоне появилась нижняя панель навигации: Объекты, Задачи, Склад, Меню. Плавающая кнопка меню остаётся на десктопе.'] },
   { v: 'v69', title: 'Демо-аккаунт и бригады внутри объекта', items: ['На экране входа появился «Демо-аккаунт»: без регистрации открывается компания с 5 объектами, 20 строительными инструментами, 5 бригадами, складом, задачами и фотоотчётами.', 'Демо-данные можно менять — это локальная копия в браузере; выйти можно кнопкой «Выйти из демо».', 'Во вкладке объекта «Бригада» показываются закреплённые за объектом бригады; нажмите на бригаду — откроется её состав: сотрудники, должности, телефоны и допуски.'] },
   { v: 'v68', title: 'Фото пачкой и просмотр крупно', items: ['В фотоотчёте объекта можно выбрать или перетащить сразу несколько фото — они сжимаются и сохраняются одним нажатием.', 'Комментарий применяется ко всем выбранным фото, перед сохранением виден счётчик и миниатюры.', 'Нажмите на любое фото в отчёте, чтобы открыть его крупно: листайте стрелками или кнопками ← →, закрытие по Esc или клику мимо.'] },
   { v: 'v67', title: 'Светлая небесно-синяя тема', items: ['В шапке появился переключатель темы: тёмный чертёж ↔ светлый небесно-синий вариант из нашего макета.', 'Выбор темы запоминается на устройстве и сохраняется после перезагрузки и повторного входа.', 'В светлой теме перекрашены шапка, панели, карточки, таблицы, формы, модалки, выдвижное меню, обучение и плавающая кнопка «Меню».'] },
@@ -522,6 +523,20 @@ var pendingPhotos = [];
     var menub = $('#menuBtn'); if (menub) menub.hidden = !canMenu;
     var fmb = $('#floatMenuBtn'); if (fmb) fmb.hidden = !canMenu;
     var thb = $('#themeBtn'); if (thb) thb.hidden = !(mode === 'demo' || (mode === 'server' && me));
+    var bnav = $('#bottomNav');
+    if (bnav) {
+      bnav.hidden = !canMenu;
+      var bTasks = $('[data-bottom-nav="tasks"]', bnav), bStock = $('[data-bottom-nav="stock"]', bnav);
+      var hasTasks = mode === 'demo' || (mode === 'server' && me && me.role !== 'client' && hasMod('tasks'));
+      var hasStock = mode === 'demo' || (mode === 'server' && me && me.role !== 'client' && hasMod('stock'));
+      if (bTasks) bTasks.hidden = !hasTasks;
+      if (bStock) bStock.hidden = !hasStock;
+      $$('[data-bottom-nav]', bnav).forEach(function (b) {
+        var k = b.getAttribute('data-bottom-nav');
+        var on = (k === 'objects' && (state.view === 'list' || state.view === 'obj')) || (k === 'tasks' && state.view === 'tasks') || (k === 'stock' && state.view === 'stock');
+        b.classList.toggle('active', on);
+      });
+    }
   }
 
   /* ---------------- auth ---------------- */
@@ -2000,12 +2015,18 @@ var pendingPhotos = [];
     var mask = $('#drawerMask'); if (mask) mask.remove();
     var mb = $('#menuBtn'); if (mb) mb.setAttribute('aria-expanded', 'false');
     var fmb = $('#floatMenuBtn'); if (fmb) fmb.setAttribute('aria-expanded', 'false');
+    var bmb = $('[data-bottom-nav="menu"]'); if (bmb) bmb.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
   }
   function openDrawer() {
     closeDrawer();
     var items = [];
-    var add = function (label, act, active) { items.push({ label: label, act: act, active: !!active }); };
+    var pendingGroup = '';
+    var group = function (title) { pendingGroup = title; };
+    var add = function (label, act, active) {
+      if (pendingGroup) { items.push({ section: pendingGroup }); pendingGroup = ''; }
+      items.push({ label: label, act: act, active: !!active });
+    };
     var cur = state.view === 'obj' ? obj(state.id) : null;
     if (cur) {
       var tabItems = [['money', 'Деньги'], ['stages', 'Этапы'], ['mat', 'Материалы'], ['lab', 'Бригада'], ['photo', 'Фотоотчёт']];
@@ -2016,29 +2037,42 @@ var pendingPhotos = [];
       tabItems.forEach(function (t) { add('    ' + t[1], function () { state.tab = t[0]; render(); if (t[0] === 'tools' && !toolsData) { api('GET', '/api/tools').then(function (d) { toolsData = d; render(); }, function (e) { toast(e.message); }); } if (t[0] === 'lab' && !staffData) { api('GET', '/api/staff').then(function (d) { staffData = d; render(); }, function (e) { toast(e.message); }); } }, state.tab === t[0]); });
       items.push({ divider: 'Остальные разделы' });
     }
+    group('Объекты и отчёты');
     add('Объекты', function () { state.view = 'list'; state.id = null; render(); }, state.view === 'list');
     add('Архив сданных', function () { applyQuickFilter('archive'); }, state.view === 'list' && listFilter.status === 'done');
+    if (me && me.role !== 'client') {
+      add('Шаблоны', openTemplates, state.view === 'templates');
+      add('Отчёт', function () { state.view = 'report'; render(); }, state.view === 'report');
+    }
+    group('Работа и помощь');
     if (!me || (me.role !== 'brigade' && me.role !== 'client')) add('Помощник', openAssistant, state.view === 'assistant');
     if (!me || me.role !== 'client') add('Обучение', function () { startTour(true); }, false);
     add('Что нового', showWhatsNew, false);
     if (me && me.role !== 'client') {
-      if (hasMod('team')) add('Персонал', openStaff, state.view === 'staff');
-      if (hasMod('tools')) add('Журнал инструментов', openTools, state.view === 'tools');
       if (hasMod('tasks')) add('Задачи', openTasks, state.view === 'tasks');
-      if (hasMod('stock')) add('Склад', openStock, state.view === 'stock');
       if (hasMod('docs')) add('База знаний', openDocs, state.view === 'docs');
-      if (hasMod('api')) add('API', openApi, state.view === 'api');
+      add('Уведомления' + (notifUnread ? ' · ' + notifUnread : ''), openNotifications, state.view === 'notifications');
+    }
+    group('Деньги');
+    if (me && me.role !== 'client') {
       add('Дашборд', openDashboard, state.view === 'dashboard');
       add('ДДС', openCash, state.view === 'cash');
       add('Табель', openPayroll, state.view === 'payroll');
       add('Справочник', openPrices, state.view === 'prices');
-      add('Отчёт', function () { state.view = 'report'; render(); }, state.view === 'report');
-      add('Шаблоны', openTemplates, state.view === 'templates');
-      add('Уведомления' + (notifUnread ? ' · ' + notifUnread : ''), openNotifications, state.view === 'notifications');
+      if (isOwner()) add('Тарифы', openPlan, state.view === 'plan');
+    }
+    group('Люди и ресурсы');
+    if (me && me.role !== 'client') {
+      if (hasMod('team')) add('Персонал', openStaff, state.view === 'staff');
+      if (hasMod('tools')) add('Журнал инструментов', openTools, state.view === 'tools');
+      if (hasMod('stock')) add('Склад', openStock, state.view === 'stock');
+      if (isOwner() && hasMod('team')) add('Команда', openTeam, state.view === 'team');
+    }
+    group('Настройки');
+    if (me && me.role !== 'client') {
+      if (hasMod('api')) add('API', openApi, state.view === 'api');
       if (isOwner()) {
         add('Корзина', openTrash, state.view === 'trash');
-        if (hasMod('team')) add('Команда', openTeam, state.view === 'team');
-        add('Тарифы', openPlan, state.view === 'plan');
         add('Безопасность', openAudit, state.view === 'audit');
         add('Интеграции', function () { state.view = 'integrations'; render(); }, state.view === 'integrations');
       }
@@ -2048,6 +2082,7 @@ var pendingPhotos = [];
     document.body.appendChild(mask);
     var list = $('#drawerList', mask);
     items.forEach(function (it) {
+      if (it.section) { var sh = document.createElement('div'); sh.className = 'drawer-section'; sh.textContent = it.section; list.appendChild(sh); return; }
       if (it.divider) { var sep = document.createElement('div'); sep.className = 'drawer-sep'; sep.textContent = it.divider; list.appendChild(sep); return; }
       var b = document.createElement('button'); b.type = 'button'; b.textContent = it.label; if (it.active) b.className = 'active';
       b.addEventListener('click', function () { closeDrawer(); it.act(); });
@@ -2066,6 +2101,7 @@ var pendingPhotos = [];
     document.body.style.overflow = 'hidden';
     var mb = $('#menuBtn'); if (mb) mb.setAttribute('aria-expanded', 'true');
     var fmb = $('#floatMenuBtn'); if (fmb) fmb.setAttribute('aria-expanded', 'true');
+    var bmb = $('[data-bottom-nav="menu"]'); if (bmb) bmb.setAttribute('aria-expanded', 'true');
   }
 
   /* ---------------- обучение новых пользователей ---------------- */
@@ -2909,6 +2945,15 @@ var pendingPhotos = [];
 
   window.addEventListener('online', function () { if (mode === 'server' && me) flushOfflineQueue(); });
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#menuBtn, #floatMenuBtn') : null; if (b) openDrawer(); });
+  $$('[data-bottom-nav]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-bottom-nav');
+      if (k === 'objects') { state.view = 'list'; state.id = null; render(); }
+      else if (k === 'tasks') openTasks();
+      else if (k === 'stock') openStock();
+      else openDrawer();
+    });
+  });
   document.addEventListener('click', function (e) { var img = e.target && e.target.closest ? e.target.closest('.photo img') : null; if (img) openPhotoFromImg(img); });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
