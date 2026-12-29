@@ -88,6 +88,92 @@
     }
   }
 
+  /* ------------ вкладки «Подробнее о продукте» ------------ */
+  var detailWrap = $('#productTabs');
+  var detailTabs = $$('[data-detail-tab]');
+  var detailPanels = $$('[data-detail-panel]');
+  if (detailTabs.length && detailPanels.length) {
+    var TAB_FIRST_ID = { features: 'what', help: 'help', how: 'problem', interface: 'interface', calc: 'calc', pricing: 'pricing', faq: 'faq', pilot: 'pilot' };
+    var ID_TO_TAB = { what: 'features', help: 'help', problem: 'how', solution: 'how', interface: 'interface', calc: 'calc', pricing: 'pricing', faq: 'faq', pilot: 'pilot' };
+    function revealPanel(panel) {
+      if (!panel) return;
+      $$('[data-reveal]', panel).forEach(function (el) { el.classList.add('in'); });
+    }
+    function showDetailTab(id, opts) {
+      opts = opts || {};
+      var found = false;
+      detailTabs.forEach(function (b) {
+        var on = b.getAttribute('data-detail-tab') === id;
+        b.setAttribute('aria-selected', String(on));
+        b.setAttribute('tabindex', on ? '0' : '-1');
+        if (on) found = true;
+      });
+      if (!found) return;
+      detailPanels.forEach(function (p) {
+        var on = p.getAttribute('data-detail-panel') === id;
+        p.classList.toggle('active', on);
+        if (on) { p.removeAttribute('hidden'); revealPanel(p); } else { p.setAttribute('hidden', ''); }
+      });
+      if (opts.hash && history.replaceState) history.replaceState(null, '', '#' + (TAB_FIRST_ID[id] || 'what'));
+      if (opts.focus) { var btn = $('[data-detail-tab="' + id + '"]'); if (btn) btn.focus(); }
+    }
+    function tabForHash(hash) { return ID_TO_TAB[String(hash || '').replace(/^#/, '')] || ''; }
+    function scrollToAnchor(hash) {
+      var el = document.getElementById(String(hash || '').replace(/^#/, ''));
+      if (!el) return;
+      var go = function () {
+        try { el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }
+        catch (e) { window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 88); }
+      };
+      window.setTimeout(go, 50);
+    }
+    function activateFromHash(hash, scroll) {
+      var tab = tabForHash(hash);
+      if (!tab) return false;
+      showDetailTab(tab);
+      if (scroll) scrollToAnchor(hash);
+      return true;
+    }
+    detailTabs.forEach(function (b, idx) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-detail-tab');
+        showDetailTab(id, { hash: true });
+        if (detailWrap) {
+          var top = detailWrap.getBoundingClientRect().top + window.scrollY;
+          if (window.scrollY > top - 20) window.scrollTo({ top: Math.max(0, top - 84), behavior: reduce ? 'auto' : 'smooth' });
+        }
+      });
+      b.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+        e.preventDefault();
+        var n = idx;
+        if (e.key === 'ArrowRight') n = (idx + 1) % detailTabs.length;
+        if (e.key === 'ArrowLeft') n = (idx - 1 + detailTabs.length) % detailTabs.length;
+        if (e.key === 'Home') n = 0;
+        if (e.key === 'End') n = detailTabs.length - 1;
+        var next = detailTabs[n];
+        showDetailTab(next.getAttribute('data-detail-tab'), { hash: true });
+        next.focus();
+      });
+    });
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+      if (!a) return;
+      var href = a.getAttribute('href');
+      if (!href || href === '#' || href.length < 2) return;
+      var el = document.getElementById(href.slice(1));
+      if (!el) return;
+      var tab = tabForHash(href);
+      if (!tab) return;
+      e.preventDefault();
+      showDetailTab(tab);
+      if (history.pushState) history.pushState(null, '', href);
+      scrollToAnchor(href);
+    });
+    window.addEventListener('hashchange', function () { activateFromHash(location.hash, true); });
+    if (!activateFromHash(location.hash, true)) showDetailTab('features');
+  }
+
   /* ------------ свечение карточек за курсором ------------ */
   if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     $$('.bcard').forEach(function (card) {

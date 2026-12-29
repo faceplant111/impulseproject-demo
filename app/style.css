@@ -968,3 +968,14 @@ body.light .drawer-quick-block{border-bottom-color:rgba(16,100,146,.16)}
   input,select,textarea{font-size:16px}
   .offline-bar{position:sticky;top:0;z-index:20}
 }
+
+/* v72: кликабельный логотип и возврат на главную */
+.brand-home{background:none;border:0;padding:0;margin:0;color:inherit;font-family:inherit;cursor:pointer;text-align:left;border-radius:2px}
+.brand-home:hover .brand-logo{opacity:.88}
+.brand-home:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+.foot-home{color:inherit;border-bottom:1px dashed transparent}
+.foot-home:hover{color:var(--cyan);border-bottom-color:var(--cyan)}
+.foot-home:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.drawer-brand{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;text-align:left}
+.drawer-brand:hover b{color:var(--cyan)}
+.drawer-brand:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}

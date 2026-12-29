@@ -26,8 +26,9 @@
 var offline = false, clientAcceptance = false;
 var members = [], clientNotifs = [], weeklyReport = null, paymentNotice = null;
 var assistantQuery = '', assistantAnswer = '';
-var APP_VERSION = 'v71';
+var APP_VERSION = 'v72';
 var APP_UPDATES = [
+  { v: 'v72', title: 'Евро, возврат на главную и короткая страница о продукте', items: ['В выбор валюты добавлен евро (€) — суммы в приложении можно показывать в €. Переключатель валюты теперь виден и в демо-аккаунте, если войти в него с экрана входа.', 'Нажмите на логотип «IMPULSE PROJECT» в шапке, на надпись в меню или в футере — приложение вернётся на главную, к списку объектов, и сбросит фильтры.', 'Страница «О продукте» стала короче: главное — на первом экране, остальные разделы открываются во вкладках «Возможности», «Что это даёт», «Как работает», «Как выглядит», «Расчёт выгоды», «Тарифы», «Вопросы» и «Заявка».'] },
   { v: 'v71', title: 'Обзор объекта, быстрые действия и чек-лист демо', items: ['Объект теперь открывается на вкладке «Обзор»: маржа, долг заказчика, этапы, бригады, инструменты, просрочки и последние фото — всё на одном экране. Кнопки «+ Этап», «+ Материал», «+ Оплата», «+ Фото» сразу открывают нужную форму.', 'В шапке и в начале меню появилось «+ Быстрое действие»: новый объект, задача, приход материала или инструмент — без поиска по разделам.', 'В демо-аккаунте есть чек-лист первых шагов с прогрессом: откройте объект, посмотрите бригаду, добавьте фото, проверьте задачи, склад и инструменты.', 'На телефоне увеличены кнопки, в офлайн-плашке видно количество фото в очереди. События приложения сохраняются локально для аналитики.'] },
   { v: 'v70', title: 'Меню по группам и нижняя навигация', items: ['Разделы в боковом меню сгруппированы: «Объекты и отчёты», «Работа и помощь», «Деньги», «Люди и ресурсы», «Настройки».', 'На телефоне появилась нижняя панель навигации: Объекты, Задачи, Склад, Меню. Плавающая кнопка меню остаётся на десктопе.'] },
   { v: 'v69', title: 'Демо-аккаунт и бригады внутри объекта', items: ['На экране входа появился «Демо-аккаунт»: без регистрации открывается компания с 5 объектами, 20 строительными инструментами, 5 бригадами, складом, задачами и фотоотчётами.', 'Демо-данные можно менять — это локальная копия в браузере; выйти можно кнопкой «Выйти из демо».', 'Во вкладке объекта «Бригада» показываются закреплённые за объектом бригады; нажмите на бригаду — откроется её состав: сотрудники, должности, телефоны и допуски.'] },
@@ -451,11 +452,21 @@ var pendingPhotos = [];
   }
 
   /* ---------------- header / chrome ---------------- */
+  function goHome() {
+    closeDrawer();
+    if (mode === 'server' && !me) { window.scrollTo(0, 0); return; }
+    listFilter = { q: '', status: 'all', debt: 'all', margin: 'all', branch: 'all', period: 'all' };
+    state = { view: 'list', id: null, tab: 'overview' };
+    render();
+    trackEvent('home_click', { mode: mode });
+  }
   function initChrome() {
     if (chromeReady) { syncHeader(); return; }
     chromeReady = true;
     var sl = $('#siteLink'); if (sl) sl.setAttribute('href', SITE_URL);
     var slf = $('#siteLinkFoot'); if (slf) slf.setAttribute('href', SITE_URL);
+    var bh = $('#brandHome'); if (bh) bh.addEventListener('click', goHome);
+    var fh = $('#footHome'); if (fh) fh.addEventListener('click', function (e) { e.preventDefault(); goHome(); });
     var sel = $('#cur'); if (sel) { sel.value = CUR; sel.addEventListener('change', function () { CUR = sel.value; lsSet(CURKEY, CUR); render(); }); }
     var exp = $('#exportBtn'); if (exp) exp.addEventListener('click', function () {
       trackEvent('export_backup');
@@ -521,6 +532,7 @@ var pendingPhotos = [];
       if (tb) tb.hidden = true;
       if (lb) { lb.hidden = false; lb.textContent = 'Выйти из демо'; }
       if (badge) badge.textContent = 'демо';
+      var curbDemo = $('#cur'); if (curbDemo) curbDemo.hidden = false;
     }
     var tbb2 = $('#topBackBtn'); if (tbb2) tbb2.hidden = !(state && state.view !== 'list' && (mode !== 'server' || !!me));
     var canMenu = mode === 'demo' || (mode === 'server' && me && me.role !== 'client');
@@ -2218,8 +2230,9 @@ var pendingPhotos = [];
       }
     }
     var mask = document.createElement('div'); mask.id = 'drawerMask'; mask.className = 'drawer-mask';
-    mask.innerHTML = '<aside id="sideDrawer" class="side-drawer" role="dialog" aria-modal="true" aria-label="Разделы приложения"><div class="drawer-head"><div><b>IMPULSE</b> <span>Project</span></div><button type="button" class="drawer-close" aria-label="Закрыть меню">×</button></div><div class="drawer-list" id="drawerList"></div><div class="drawer-foot">' + (mode === 'server' && company ? esc(company.name) : 'Демо-режим') + '</div></aside>';
+    mask.innerHTML = '<aside id="sideDrawer" class="side-drawer" role="dialog" aria-modal="true" aria-label="Разделы приложения"><div class="drawer-head"><button type="button" class="drawer-brand" data-drawer-home title="На главную" aria-label="IMPULSE PROJECT — на главную"><b>IMPULSE</b> <span>Project</span></button><button type="button" class="drawer-close" aria-label="Закрыть меню">×</button></div><div class="drawer-list" id="drawerList"></div><div class="drawer-foot">' + (mode === 'server' && company ? esc(company.name) : 'Демо-режим') + '</div></aside>';
     document.body.appendChild(mask);
+    var dhome = $('[data-drawer-home]', mask); if (dhome) dhome.addEventListener('click', goHome);
     var list = $('#drawerList', mask);
     if (canQuickActions()) {
       var qbox = document.createElement('div'); qbox.className = 'drawer-quick-block';

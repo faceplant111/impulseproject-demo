@@ -19,7 +19,7 @@
 <meta name="theme-color" content="#06182A">
 <script>document.documentElement.classList.add('js');</script>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="floorplan" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#62D9FF" stroke-linecap="square" stroke-linejoin="miter">
@@ -184,12 +184,12 @@
       <span class="brand-word">Impulse <b>Project</b></span>
     </a>
     <nav class="nav-links" aria-label="Разделы">
-      <a href="#what">Что мы делаем</a>
-      <a href="#help">Что это даёт</a>
-      <a href="#problem">Проблема</a>
+      <a href="#what">Возможности</a>
+      <a href="#solution">Как работает</a>
       <a href="#interface">Как выглядит</a>
       <a href="#calc">Посчитать</a>
       <a href="#pricing">Цены</a>
+      <a href="#faq">Вопросы</a>
       <a href="about.html">О компании</a>
       <a href="contacts.html">Контакты</a>
     </nav>
@@ -248,6 +248,50 @@
     </div>
   </div>
 
+  <!-- ============ ГЛАВНОЕ О ПРОДУКТЕ ============ -->
+  <section class="section essence" id="essence">
+    <div class="wrap">
+      <div class="essence-head" data-reveal>
+        <span class="eyebrow">Коротко о главном</span>
+        <h2>Вся картина объекта — на одном экране</h2>
+        <p>Impulse Project считает деньги по каждому объекту: смета, материалы, бригада, оплаты, долги и маржа. Всё, что нужно для ежедневной работы, — в одном месте. Подробности — во вкладках ниже.</p>
+      </div>
+      <div class="essence-grid">
+        <div class="essence-card" data-reveal><b>Деньги объекта</b><span>Маржа, долг заказчика, оплаты и себестоимость — видно, сколько осталось с объекта, а не только в конце месяца.</span></div>
+        <div class="essence-card" data-reveal><b>Объекты и этапы</b><span>Материалы, работы бригад, этапы с бюджетом и сроками — всё привязано к объекту и ответственным.</span></div>
+        <div class="essence-card" data-reveal><b>Бригада и инструменты</b><span>Кто на объекте, состав бригады с допусками, инструменты на площадке и их поверка.</span></div>
+        <div class="essence-card" data-reveal><b>Фото и работа с телефона</b><span>Фотоотчёт пачкой, офлайн-очередь, уведомления и нижняя навигация — для прораба и бригады.</span></div>
+      </div>
+      <div class="essence-actions" data-reveal>
+        <a class="btn btn-cyan" href="../app/index.html?demo=1">Открыть демо-аккаунт</a>
+        <a class="btn btn-outline" href="#pilot">Оставить заявку</a>
+        <span class="essence-note">Без регистрации · 5 объектов, 20 инструментов, 5 бригад внутри демо</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ПОДРОБНЕЕ О ПРОДУКТЕ: ВКЛАДКИ ============ -->
+  <div class="detail-tabs-wrap" id="productTabs">
+    <div class="wrap">
+      <div class="detail-tabs-head">
+        <span class="eyebrow">Подробнее о продукте</span>
+        <span class="detail-tabs-hint">Выберите раздел — остальное не занимает экран</span>
+      </div>
+      <div class="detail-tabs" role="tablist" aria-label="Подробнее о продукте">
+        <button type="button" role="tab" id="tab-features" data-detail-tab="features" aria-selected="true" aria-controls="panel-features">Возможности</button>
+        <button type="button" role="tab" id="tab-help" data-detail-tab="help" aria-selected="false" aria-controls="panel-help" tabindex="-1">Что это даёт</button>
+        <button type="button" role="tab" id="tab-how" data-detail-tab="how" aria-selected="false" aria-controls="panel-how" tabindex="-1">Как работает</button>
+        <button type="button" role="tab" id="tab-interface" data-detail-tab="interface" aria-selected="false" aria-controls="panel-interface" tabindex="-1">Как выглядит</button>
+        <button type="button" role="tab" id="tab-calc" data-detail-tab="calc" aria-selected="false" aria-controls="panel-calc" tabindex="-1">Расчёт выгоды</button>
+        <button type="button" role="tab" id="tab-pricing" data-detail-tab="pricing" aria-selected="false" aria-controls="panel-pricing" tabindex="-1">Тарифы</button>
+        <button type="button" role="tab" id="tab-faq" data-detail-tab="faq" aria-selected="false" aria-controls="panel-faq" tabindex="-1">Вопросы</button>
+        <button type="button" role="tab" id="tab-pilot" data-detail-tab="pilot" aria-selected="false" aria-controls="panel-pilot" tabindex="-1">Заявка</button>
+      </div>
+    </div>
+  </div>
+  <div class="detail-panels">
+    <div class="detail-panel active" id="panel-features" role="tabpanel" aria-labelledby="tab-features" data-detail-panel="features">
+
   <!-- ============ 01 ЧТО МЫ ДЕЛАЕМ ============ -->
   <section class="section" id="what">
     <div class="wrap">
@@ -292,6 +336,8 @@
       <div class="spec-note"><span>Что внутри · двадцать три раздела</span><span>Лист 01 · Impulse Project</span></div>
     </div>
   </section>
+    </div>
+    <div class="detail-panel" id="panel-help" role="tabpanel" aria-labelledby="tab-help" data-detail-panel="help">
 
   <!-- ============ 02 КОМУ ПОМОГАЕТ ============ -->
   <section class="section section--alt" id="help">
@@ -345,27 +391,10 @@
         </div>
       </div>
 
-      <div class="shots-head" data-reveal>
-        <span class="eyebrow">Реальные экраны демо-аккаунта</span>
-        <p>Ниже — не макет, а снимки работающего приложения на телефоне. Откройте демо и повторите: электрика, вентиляция, отделка, слаботочка и отопление уже внутри.</p>
-        <a class="btn btn-outline btn-sm" href="../app/index.html?demo=1">Открыть демо-аккаунт →</a>
-      </div>
-      <div class="shots" data-reveal>
-        <figure class="shot">
-          <img src="assets/screens/overview-v71.png" alt="Обзор объекта в приложении: маржа, долг, этапы, бригады, инструменты и быстрые действия" loading="lazy">
-          <figcaption><b>Обзор объекта</b><span>Маржа, долг, этапы, бригады, инструменты и просрочки — на одном экране. Быстрые кнопки открывают нужную форму.</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img src="assets/screens/checklist-v71.png" alt="Список объектов демо-аккаунта с чек-листом первых шагов и прогрессом" loading="lazy">
-          <figcaption><b>Чек-лист первых шагов</b><span>Демо ведёт по шагам: объект, бригада, фото, задачи, склад и инструменты. Прогресс сохраняется в браузере.</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img src="assets/screens/drawer-v70.png" alt="Боковое меню приложения с группами разделов и активным пунктом" loading="lazy">
-          <figcaption><b>Меню по группам</b><span>Объекты и отчёты, работа и помощь, деньги, люди и ресурсы, настройки. На телефоне — нижняя навигация.</span></figcaption>
-        </figure>
-      </div>
     </div>
   </section>
+    </div>
+    <div class="detail-panel" id="panel-how" role="tabpanel" aria-labelledby="tab-how" data-detail-panel="how">
 
   <!-- ============ 03 ПРОБЛЕМА ============ -->
   <section class="section" id="problem">
@@ -415,6 +444,8 @@
       </div>
     </div>
   </section>
+    </div>
+    <div class="detail-panel" id="panel-interface" role="tabpanel" aria-labelledby="tab-interface" data-detail-panel="interface">
 
   <!-- ============ 05 ЖИВОЙ ИНТЕРФЕЙС ============ -->
   <section class="section" id="interface">
@@ -507,8 +538,29 @@
           </div>
         </div>
       </div>
+      <div class="shots-head" data-reveal>
+        <span class="eyebrow">Реальные экраны демо-аккаунта</span>
+        <p>Ниже — не макет, а снимки работающего приложения на телефоне. Откройте демо и повторите: электрика, вентиляция, отделка, слаботочка и отопление уже внутри.</p>
+        <a class="btn btn-outline btn-sm" href="../app/index.html?demo=1">Открыть демо-аккаунт →</a>
+      </div>
+      <div class="shots" data-reveal>
+        <figure class="shot">
+          <img src="assets/screens/overview-v71.png" alt="Обзор объекта в приложении: маржа, долг, этапы, бригады, инструменты и быстрые действия" loading="lazy">
+          <figcaption><b>Обзор объекта</b><span>Маржа, долг, этапы, бригады, инструменты и просрочки — на одном экране. Быстрые кнопки открывают нужную форму.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/screens/checklist-v71.png" alt="Список объектов демо-аккаунта с чек-листом первых шагов и прогрессом" loading="lazy">
+          <figcaption><b>Чек-лист первых шагов</b><span>Демо ведёт по шагам: объект, бригада, фото, задачи, склад и инструменты. Прогресс сохраняется в браузере.</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/screens/drawer-v70.png" alt="Боковое меню приложения с группами разделов и активным пунктом" loading="lazy">
+          <figcaption><b>Меню по группам</b><span>Объекты и отчёты, работа и помощь, деньги, люди и ресурсы, настройки. На телефоне — нижняя навигация.</span></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
+    </div>
+    <div class="detail-panel" id="panel-calc" role="tabpanel" aria-labelledby="tab-calc" data-detail-panel="calc">
 
   <!-- ============ 06 КАЛЬКУЛЯТОР ============ -->
   <section class="section section--alt" id="calc">
@@ -549,6 +601,8 @@
       <p class="note-line">Цифры примерные. На встрече посчитаем по вашим реальным объектам и покажем, где именно теряются деньги.</p>
     </div>
   </section>
+    </div>
+    <div class="detail-panel" id="panel-pricing" role="tabpanel" aria-labelledby="tab-pricing" data-detail-panel="pricing">
 
   <!-- ============ 07 ТАРИФЫ ============ -->
   <section class="section" id="pricing">
@@ -629,6 +683,8 @@
       </div>
     </div>
   </section>
+    </div>
+    <div class="detail-panel" id="panel-pilot" role="tabpanel" aria-labelledby="tab-pilot" data-detail-panel="pilot">
 
   <!-- ============ 08 ПИЛОТ / ФОРМА ============ -->
   <section class="section section--alt" id="pilot">
@@ -666,6 +722,8 @@
       </div>
     </div>
   </section>
+    </div>
+    <div class="detail-panel" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" data-detail-panel="faq">
 
   <!-- ============ 09 FAQ ============ -->
   <section class="section" id="faq">
@@ -685,6 +743,8 @@
       </div>
     </div>
   </section>
+    </div>
+  </div>
 
 </main>
 
@@ -692,10 +752,10 @@
   <div class="wrap">
     <div class="footer-top">
       <div class="footer-brand">
-        <div class="brand">
+        <a class="brand brand-home" href="index.html" aria-label="Impulse Project — на главную">
           <img class="brand-mark" src="assets/logo-mark.svg" alt="">
           <span class="brand-word">Impulse <b>Project</b></span>
-        </div>
+        </a>
         <p>Сколько заработал каждый объект — видно до сдачи. Для монтажных и отделочных фирм Беларуси.</p>
       </div>
       <div class="footer-cols">
@@ -728,6 +788,6 @@
   </div>
 </footer>
 
-<script src="script.js?v=19"></script>
+<script src="script.js?v=20"></script>
 </body>
 </html>
