@@ -868,3 +868,18 @@ body.light .photo-viewer{background:rgba(7,43,68,.9)}
 body.light .photo-viewer figure img{background:#eaf7ff;border-color:rgba(16,100,146,.35);box-shadow:0 30px 80px -24px rgba(7,49,78,.7)}
 body.light .photo-viewer figcaption span{color:var(--ink)}
 body.light .photo-viewer-close,body.light .photo-viewer-nav{background:rgba(230,246,255,.9);color:var(--ink);border-color:rgba(16,100,146,.35)}
+
+/* v69: демо-аккаунт и бригады внутри объекта */
+.auth-demo{margin-top:18px;padding-top:16px;border-top:1px solid var(--line2);display:grid;gap:9px}
+.auth-demo .auth-hint{text-align:center;margin:0}
+.auth-demo .btn{width:100%}
+.obj-brigades-block{margin-bottom:16px}
+.obj-lab-h{font-family:var(--h);font-size:15px;margin:0 0 8px;color:var(--white);letter-spacing:-.01em}
+.obj-brigades{display:grid;gap:8px}
+.brigade-link{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 14px;color:var(--text);cursor:pointer;font-family:var(--b);transition:border-color .16s,background .16s,transform .16s}
+.brigade-link:hover{border-color:var(--cyan);background:rgba(98,217,255,.1);transform:translateY(-1px)}
+.brigade-link b{display:block;color:var(--white);font-family:var(--h);font-size:15px;line-height:1.2}
+.brigade-link .bl-meta{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.brigade-link .bl-arrow{flex:none;color:var(--cyan);font-family:var(--m);font-size:10px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+body.light .brigade-link:hover{border-color:var(--cyan);background:rgba(255,255,255,.68)}
+@media (max-width:520px){.brigade-link{padding:11px 12px;gap:8px}.brigade-link b{font-size:14px}.brigade-link .bl-arrow{font-size:9px}}

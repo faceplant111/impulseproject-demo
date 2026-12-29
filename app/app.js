@@ -26,8 +26,9 @@
 var offline = false, clientAcceptance = false;
 var members = [], clientNotifs = [], weeklyReport = null, paymentNotice = null;
 var assistantQuery = '', assistantAnswer = '';
-var APP_VERSION = 'v68';
+var APP_VERSION = 'v69';
 var APP_UPDATES = [
+  { v: 'v69', title: 'Демо-аккаунт и бригады внутри объекта', items: ['На экране входа появился «Демо-аккаунт»: без регистрации открывается компания с 5 объектами, 20 строительными инструментами, 5 бригадами, складом, задачами и фотоотчётами.', 'Демо-данные можно менять — это локальная копия в браузере; выйти можно кнопкой «Выйти из демо».', 'Во вкладке объекта «Бригада» показываются закреплённые за объектом бригады; нажмите на бригаду — откроется её состав: сотрудники, должности, телефоны и допуски.'] },
   { v: 'v68', title: 'Фото пачкой и просмотр крупно', items: ['В фотоотчёте объекта можно выбрать или перетащить сразу несколько фото — они сжимаются и сохраняются одним нажатием.', 'Комментарий применяется ко всем выбранным фото, перед сохранением виден счётчик и миниатюры.', 'Нажмите на любое фото в отчёте, чтобы открыть его крупно: листайте стрелками или кнопками ← →, закрытие по Esc или клику мимо.'] },
   { v: 'v67', title: 'Светлая небесно-синяя тема', items: ['В шапке появился переключатель темы: тёмный чертёж ↔ светлый небесно-синий вариант из нашего макета.', 'Выбор темы запоминается на устройстве и сохраняется после перезагрузки и повторного входа.', 'В светлой теме перекрашены шапка, панели, карточки, таблицы, формы, модалки, выдвижное меню, обучение и плавающая кнопка «Меню».'] },
   { v: 'v66', title: 'Обучение — только при первом входе', items: ['Тур автоматически запускается один раз и сразу запоминается для текущего пользователя.', 'Повторно при входе или после перезагрузки он не показывается; запустить вручную можно через Меню → «Обучение».'] },
@@ -163,44 +164,85 @@ var pendingPhotos = [];
   function seed() {
     var d = new Date();
     function ago(days) { return new Date(d.getTime() - days * 86400000).toLocaleDateString('ru-RU'); }
-    return { objects: [
+    function day(offset) { return new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10); }
+    function demoPhoto(file, comment, date) { return { id: uid(), src: 'assets/demo-photos/' + file, comment: comment, date: date, author: 'Демо-прораб' }; }
+    return { demoVersion: 2, objects: [
       { id: uid(), name: 'ЖК «Северный», корпус 2 — электрика', client: 'ООО «СтройМонтаж»', contract: 420000, status: 'work', created: ago(48),
         materials: [ { id: uid(), name: 'Кабель ВВГнг 3×2,5', qty: 1200, price: 25 }, { id: uid(), name: 'Щиты распределительные', qty: 6, price: 4200 }, { id: uid(), name: 'Автоматы и УЗО', qty: 1, price: 30800 } ],
         labor: [ { id: uid(), name: 'Бригада №1, этажи 1–4', amount: 62000 }, { id: uid(), name: 'Бригада №2, этажи 5–8', amount: 31000 } ],
-        payments: [ { id: uid(), amount: 135000, date: ago(20) } ], photos: [], stages: [ { id: uid(), name: 'Демонтаж и разметка', status: 'done' }, { id: uid(), name: 'Черновая электрика', status: 'doing' }, { id: uid(), name: 'Чистовая и приёмка', status: 'todo' } ] },
+        payments: [ { id: uid(), amount: 135000, date: ago(20) } ], photos: [ demoPhoto('panel.svg', 'Щитовая · 3 этаж', ago(2)), demoPhoto('cable-trays.svg', 'Кабельные трассы · 5 этаж', ago(1)) ],
+        stages: [ { id: uid(), name: 'Демонтаж и разметка', status: 'done' }, { id: uid(), name: 'Черновая электрика', status: 'doing', due: day(-2) }, { id: uid(), name: 'Чистовая и приёмка', status: 'todo', due: day(12) } ] },
       { id: uid(), name: 'ТЦ «Галерея» — вентиляция', client: 'ИП Ковалёв', contract: 280000, status: 'work', created: ago(21),
         materials: [ { id: uid(), name: 'Воздуховоды оцинк.', qty: 140, price: 600 } ],
         labor: [ { id: uid(), name: 'Монтаж, 2 недели', amount: 46000 } ],
-        payments: [ { id: uid(), amount: 100000, date: ago(10) } ], photos: [], stages: [ { id: uid(), name: 'Разметка', status: 'done' }, { id: uid(), name: 'Монтаж воздуховодов', status: 'doing' } ] }
+        payments: [ { id: uid(), amount: 100000, date: ago(10) } ], photos: [ demoPhoto('ventilation.svg', 'Венткамера · воздуховоды', ago(3)) ],
+        stages: [ { id: uid(), name: 'Разметка', status: 'done' }, { id: uid(), name: 'Монтаж воздуховодов', status: 'doing' }, { id: uid(), name: 'Пусконаладка', status: 'todo', due: day(9) } ] },
+      { id: uid(), name: 'Коттедж в Боровлянах — отделка', client: 'Петров И.И.', contract: 180000, status: 'work', created: ago(35),
+        materials: [ { id: uid(), name: 'Гипсокартонные листы', qty: 180, price: 350 }, { id: uid(), name: 'Профиль для ГКЛ', qty: 250, price: 120 }, { id: uid(), name: 'Шпаклёвка', qty: 40, price: 420 } ],
+        labor: [ { id: uid(), name: 'Бригада отделочников — черновые работы', amount: 32000 }, { id: uid(), name: 'Укладка плитки', amount: 14000 } ],
+        payments: [ { id: uid(), amount: 60000, date: ago(14) } ], photos: [ demoPhoto('interior.svg', 'Чистовая отделка · коттедж', ago(4)) ],
+        stages: [ { id: uid(), name: 'Демонтаж', status: 'done' }, { id: uid(), name: 'Черновая отделка', status: 'doing', due: day(5) }, { id: uid(), name: 'Чистовая отделка', status: 'todo', due: day(18) } ] },
+      { id: uid(), name: 'Офис на Немиге — слаботочка', client: 'ООО «Альфа»', contract: 95000, status: 'work', created: ago(28),
+        materials: [ { id: uid(), name: 'Кабель UTP cat.6', qty: 1200, price: 18 }, { id: uid(), name: 'Кабель-канал 40×25', qty: 120, price: 70 }, { id: uid(), name: 'Серверный шкаф 12U', qty: 1, price: 18500 } ],
+        labor: [ { id: uid(), name: 'Монтаж СКС', amount: 22000 } ],
+        payments: [ { id: uid(), amount: 45000, date: ago(12) } ], photos: [],
+        stages: [ { id: uid(), name: 'Проектирование', status: 'done' }, { id: uid(), name: 'Прокладка СКС', status: 'doing', due: day(3) }, { id: uid(), name: 'Настройка оборудования', status: 'todo', due: day(10) } ] },
+      { id: uid(), name: 'Дом культуры в Заславле — отопление', client: 'ГУ «ДК Заславль»', contract: 240000, status: 'pause', created: ago(60),
+        materials: [ { id: uid(), name: 'Труба PEX 16 мм', qty: 600, price: 120 }, { id: uid(), name: 'Радиаторы отопления', qty: 24, price: 3800 }, { id: uid(), name: 'Газовый котёл', qty: 1, price: 26000 } ],
+        labor: [ { id: uid(), name: 'Монтаж магистралей', amount: 30000 } ],
+        payments: [ { id: uid(), amount: 80000, date: ago(30) } ], photos: [],
+        stages: [ { id: uid(), name: 'Закупка оборудования', status: 'done' }, { id: uid(), name: 'Монтаж магистралей', status: 'doing' }, { id: uid(), name: 'Пусконаладка', status: 'todo' } ] }
     ] };
   }
   function loadDemo() {
     try { data = JSON.parse(lsGet(KEY)); } catch (e) { data = null; }
-    if (!data || !Array.isArray(data.objects)) { data = seed(); lsSet(KEY, JSON.stringify(data)); }
+    if (!data || !Array.isArray(data.objects) || Number(data.demoVersion || 0) < 2) { data = seed(); lsSet(KEY, JSON.stringify(data)); }
     normalizeObjects();
     me = { id: 'demo', name: 'Демо', role: 'owner' }; company = { id: 'demo', name: 'Демо-компания' };
   }
   function demoStoreSave() { try { localStorage.setItem('impulse_demo_store_v1', JSON.stringify(demoStore)); } catch (e) {} }
   function demoStoreInit() {
     if (demoStore) return demoStore;
-    try { var saved = JSON.parse(localStorage.getItem('impulse_demo_store_v1') || 'null'); if (saved && Array.isArray(saved.tools) && saved.stock && Array.isArray(saved.stock.items)) { demoStore = saved; return demoStore; } } catch (e) {}
-    var o1 = data.objects[0] || null, o2 = data.objects[1] || o1;
-    var o1id = o1 && o1.id ? o1.id : '', o2id = o2 && o2.id ? o2.id : '';
-    var o1name = o1 && o1.name ? o1.name : '', o2name = o2 && o2.name ? o2.name : '';
-    var now = new Date().toISOString(), ago = function (d) { return new Date(Date.now() - d * 86400000).toISOString(); };
+    try { var saved = JSON.parse(localStorage.getItem('impulse_demo_store_v1') || 'null'); if (saved && saved.version === 2 && Array.isArray(saved.tools) && saved.stock && Array.isArray(saved.stock.items)) { demoStore = saved; return demoStore; } } catch (e) {}
+    var oo = data.objects, o1 = oo[0] || null, o2 = oo[1] || o1, o3 = oo[2] || o1, o4 = oo[3] || o1, o5 = oo[4] || o1;
+    var o1id = o1 && o1.id ? o1.id : '', o2id = o2 && o2.id ? o2.id : '', o3id = o3 && o3.id ? o3.id : '', o4id = o4 && o4.id ? o4.id : '', o5id = o5 && o5.id ? o5.id : '';
+    var o1name = o1 && o1.name ? o1.name : '', o2name = o2 && o2.name ? o2.name : '', o3name = o3 && o3.name ? o3.name : '', o4name = o4 && o4.name ? o4.name : '', o5name = o5 && o5.name ? o5.name : '';
+    var now = new Date().toISOString(), ago = function (d) { return new Date(Date.now() - d * 86400000).toISOString(); }, day = function (off) { return new Date(Date.now() + off * 86400000).toISOString().slice(0, 10); };
     demoStore = {
+      version: 2,
       tools: [
         { id: 'dt01', name: 'Перфоратор Makita HR2470', serial: 'MK-2470', category: 'Электроинструмент', locationId: o1id, status: 'issued', holder: 'Сергей Ковальчук', dueCheck: '2027-04-12', note: '', history: [{ at: now, text: 'Выдан на объект «' + o1name + '» · Сергей Ковальчук', by: 'Демо' }] },
         { id: 'dt02', name: 'Лазерный уровень Bosch GLL 3-80', serial: 'BG-380', category: 'Измерительный', locationId: o2id, status: 'issued', holder: 'Игорь Петров', dueCheck: '2027-02-20', note: '', history: [{ at: now, text: 'Выдан на объект «' + o2name + '» · Игорь Петров', by: 'Демо' }] },
         { id: 'dt03', name: 'Шуруповёрт DeWALT DCD796', serial: 'DW-18', category: 'Электроинструмент', locationId: '', status: 'stock', holder: '', dueCheck: '2027-06-01', note: '', history: [{ at: now, text: 'В наличии на складе', by: 'Демо' }] },
-        { id: 'dt04', name: 'Сварочный инвертор Ресанта САИ-220', serial: 'RS-220', category: 'Сварка', locationId: '', status: 'repair', holder: '', dueCheck: '', note: '', history: [{ at: now, text: 'В ремонте', by: 'Демо' }] }
+        { id: 'dt04', name: 'Сварочный инвертор Ресанта САИ-220', serial: 'RS-220', category: 'Сварка', locationId: '', status: 'repair', holder: '', dueCheck: '', note: '', history: [{ at: now, text: 'В ремонте', by: 'Демо' }] },
+        { id: 'dt05', name: 'Отбойный молоток Makita HM1812', serial: 'HM-1812', category: 'Электроинструмент', locationId: o1id, status: 'issued', holder: 'Дмитрий Орлов', dueCheck: '2027-03-15', note: '', history: [{ at: now, text: 'Выдан на объект «' + o1name + '» · Дмитрий Орлов', by: 'Демо' }] },
+        { id: 'dt06', name: 'Углошлифовальная машина Bosch GWS 22-230', serial: 'GWS-230', category: 'Электроинструмент', locationId: o3id, status: 'issued', holder: 'Николай Жук', dueCheck: '2027-05-10', note: '', history: [{ at: now, text: 'Выдан на объект «' + o3name + '» · Николай Жук', by: 'Демо' }] },
+        { id: 'dt07', name: 'Лобзик Makita 4350FCT', serial: 'MK-4350', category: 'Электроинструмент', locationId: '', status: 'stock', holder: '', dueCheck: '2027-07-01', note: '', history: [{ at: now, text: 'В наличии на складе', by: 'Демо' }] },
+        { id: 'dt08', name: 'Пылесос строительный Karcher WD 6', serial: 'WD6-8842', category: 'Машины и оборудование', locationId: o2id, status: 'issued', holder: 'Роман Ковалёв', dueCheck: '2026-11-15', note: '', history: [{ at: now, text: 'Выдан на объект «' + o2name + '» · Роман Ковалёв', by: 'Демо' }] },
+        { id: 'dt09', name: 'Компрессор масляный Remeza СБ 4/Ф 500', serial: 'RM-500', category: 'Машины и оборудование', locationId: '', status: 'stock', holder: '', dueCheck: '2027-09-01', note: '', history: [{ at: now, text: 'В наличии на складе', by: 'Демо' }] },
+        { id: 'dt10', name: 'Тепловая пушка Ballu BHP-P-3', serial: 'BL-3', category: 'Машины и оборудование', locationId: o3id, status: 'issued', holder: 'Павел Сидорчук', dueCheck: '2027-02-01', note: '', history: [{ at: now, text: 'Выдана на объект «' + o3name + '» · Павел Сидорчук', by: 'Демо' }] },
+        { id: 'dt11', name: 'Генератор бензиновый Huter DY6500L', serial: 'HT-6500', category: 'Машины и оборудование', locationId: o4id, status: 'issued', holder: 'Алексей Мельник', dueCheck: '2027-08-12', note: '', history: [{ at: now, text: 'Выдан на объект «' + o4name + '» · Алексей Мельник', by: 'Демо' }] },
+        { id: 'dt12', name: 'Леса строительные рамные, 20 секций', serial: 'LS-20', category: 'Леса и оснастка', locationId: o1id, status: 'issued', holder: 'Сергей Ковальчук', dueCheck: '', note: '', history: [{ at: now, text: 'Переданы на объект «' + o1name + '»', by: 'Демо' }] },
+        { id: 'dt13', name: 'Стремянка алюминиевая 3×9', serial: 'ST-39', category: 'Леса и оснастка', locationId: '', status: 'stock', holder: '', dueCheck: '', note: '', history: [{ at: now, text: 'В наличии на складе', by: 'Демо' }] },
+        { id: 'dt14', name: 'Нивелир оптический ADA 2S', serial: 'ADA-2S', category: 'Измерительный', locationId: o2id, status: 'issued', holder: 'Игорь Петров', dueCheck: '2027-02-20', note: '', history: [{ at: now, text: 'Выдан на объект «' + o2name + '» · Игорь Петров', by: 'Демо' }] },
+        { id: 'dt15', name: 'Дальномер лазерный Bosch GLM 50-27 CG', serial: 'GLM-5027', category: 'Измерительный', locationId: o1id, status: 'issued', holder: 'Дмитрий Орлов', dueCheck: '', note: '', history: [{ at: now, text: 'Выдан на объект «' + o1name + '» · Дмитрий Орлов', by: 'Демо' }] },
+        { id: 'dt16', name: 'Штроборез стеновой Makita SG1251J', serial: 'SG-1251', category: 'Электроинструмент', locationId: o3id, status: 'issued', holder: 'Николай Жук', dueCheck: '2027-05-10', note: '', history: [{ at: now, text: 'Выдан на объект «' + o3name + '» · Николай Жук', by: 'Демо' }] },
+        { id: 'dt17', name: 'Пистолет для монтажной пены', serial: 'PG-01', category: 'Ручной инструмент', locationId: '', status: 'stock', holder: '', dueCheck: '', note: '', history: [{ at: now, text: 'В наличии на складе', by: 'Демо' }] },
+        { id: 'dt18', name: 'Строительный фен Makita HG6531', serial: 'HG-6531', category: 'Электроинструмент', locationId: '', status: 'repair', holder: '', dueCheck: '', note: '', history: [{ at: now, text: 'В ремонте', by: 'Демо' }] },
+        { id: 'dt19', name: 'Бетономешалка Kraton BM-160', serial: 'KR-160', category: 'Машины и оборудование', locationId: o5id, status: 'issued', holder: 'Виктор Савич', dueCheck: '', note: '', history: [{ at: now, text: 'Выдана на объект «' + o5name + '» · Виктор Савич', by: 'Демо' }] },
+        { id: 'dt20', name: 'Виброплита Masalta MS-90', serial: 'MS-90', category: 'Машины и оборудование', locationId: '', status: 'stock', holder: '', dueCheck: '2027-07-15', note: '', history: [{ at: now, text: 'В наличии на складе', by: 'Демо' }] }
       ],
       stock: {
         items: [
           { id: 'ds01', name: 'Кабель ВВГнг 3×2,5', unit: 'м', qty: 850, price: 2.85 },
           { id: 'ds02', name: 'Щиты распределительные', unit: 'шт', qty: 6, price: 4200 },
           { id: 'ds03', name: 'Автоматы и УЗО', unit: 'компл', qty: 4, price: 30800 },
-          { id: 'ds04', name: 'Грунтовка глубокого проникновения', unit: 'л', qty: 60, price: 8.5 }
+          { id: 'ds04', name: 'Грунтовка глубокого проникновения', unit: 'л', qty: 60, price: 8.5 },
+          { id: 'ds05', name: 'Гипсокартон 12,5 мм', unit: 'лист', qty: 120, price: 350 },
+          { id: 'ds06', name: 'Профиль для ГКЛ ПС 50×50', unit: 'шт', qty: 180, price: 120 },
+          { id: 'ds07', name: 'Саморезы по металлу 3,5×35', unit: 'уп', qty: 35, price: 9.5 },
+          { id: 'ds08', name: 'Пена монтажная профессиональная', unit: 'бал', qty: 24, price: 18.5 },
+          { id: 'ds09', name: 'Шпаклёвка готовая', unit: 'меш', qty: 40, price: 420 }
         ],
         movements: [
           { id: 'dsm01', at: ago(2), type: 'in', itemId: 'ds01', itemName: 'Кабель ВВГнг 3×2,5', qty: 1000, unit: 'м', amount: 2850, objectName: '', objectId: '', by: 'Демо' },
@@ -210,14 +252,45 @@ var pendingPhotos = [];
       },
       tasks: [
         { id: 'dk01', title: 'Проверить щитовую на 3 этаже', objectId: o1id, assignee: 'Сергей Ковальчук', due: '', status: 'doing', note: 'Демо-задача' },
-        { id: 'dk02', title: 'Заказать воздуховоды', objectId: o2id, assignee: 'Игорь Петров', due: '', status: 'new', note: '' }
+        { id: 'dk02', title: 'Заказать воздуховоды', objectId: o2id, assignee: 'Игорь Петров', due: '', status: 'new', note: '' },
+        { id: 'dk03', title: 'Закупить гипсокартон и профиль', objectId: o3id, assignee: 'Николай Жук', due: day(2), status: 'doing', note: '' },
+        { id: 'dk04', title: 'Согласовать прокладку СКС с заказчиком', objectId: o4id, assignee: 'Алексей Мельник', due: day(1), status: 'new', note: '' },
+        { id: 'dk05', title: 'Подготовить исполнительную схему отопления', objectId: o5id, assignee: 'Виктор Савич', due: day(5), status: 'new', note: '' },
+        { id: 'dk06', title: 'Проверить крепление лесов', objectId: o1id, assignee: 'Дмитрий Орлов', due: '', status: 'done', note: 'Проверено, замечаний нет' }
       ],
-      brigades: [{ id: 'db01', name: 'Бригада №1', leader: 'Сергей Ковальчук', headcount: 4, objectId: o1id }, { id: 'db02', name: 'Бригада №2', leader: 'Игорь Петров', headcount: 2, objectId: o2id }],
-      workers: [{ id: 'dw01', name: 'Сергей Ковальчук', role: 'Электромонтажник', phone: '+375 (29) 000-00-01', brigadeId: 'db01', qualification: '5 разряд' }, { id: 'dw02', name: 'Игорь Петров', role: 'Монтажник', phone: '+375 (29) 000-00-02', brigadeId: 'db02', qualification: '4 разряд' }],
-      docs: [{ id: 'dd01', title: 'Инструкция по охране труда на объекте', tag: 'Охрана труда', body: 'Перед началом работ проверьте инструмент и СИЗ. Работы на высоте — только со страховкой.', at: now, acks: [] }],
+      brigades: [
+        { id: 'db01', name: 'Бригада №1 «Электромонтаж»', leader: 'Сергей Ковальчук', headcount: 4, objectId: o1id },
+        { id: 'db02', name: 'Бригада №2 «Вентиляция»', leader: 'Игорь Петров', headcount: 3, objectId: o2id },
+        { id: 'db03', name: 'Бригада №3 «Отделка»', leader: 'Николай Жук', headcount: 3, objectId: o3id },
+        { id: 'db04', name: 'Бригада №4 «Слаботочка»', leader: 'Алексей Мельник', headcount: 2, objectId: o4id },
+        { id: 'db05', name: 'Бригада №5 «Отопление»', leader: 'Виктор Савич', headcount: 3, objectId: o5id }
+      ],
+      workers: [
+        { id: 'dw01', name: 'Сергей Ковальчук', role: 'Электромонтажник', phone: '+375 (29) 000-00-01', brigadeId: 'db01', qualification: '5 разряд' },
+        { id: 'dw02', name: 'Дмитрий Орлов', role: 'Электромонтажник', phone: '+375 (29) 000-00-02', brigadeId: 'db01', qualification: '4 разряд' },
+        { id: 'dw03', name: 'Юрий Лебедев', role: 'Электромонтажник', phone: '+375 (29) 000-00-03', brigadeId: 'db01', qualification: '3 разряд' },
+        { id: 'dw04', name: 'Антон Борисов', role: 'Помощник электромонтажника', phone: '+375 (29) 000-00-04', brigadeId: 'db01', qualification: '2 разряд' },
+        { id: 'dw05', name: 'Игорь Петров', role: 'Монтажник вентиляции', phone: '+375 (29) 000-00-05', brigadeId: 'db02', qualification: '5 разряд' },
+        { id: 'dw06', name: 'Роман Ковалёв', role: 'Монтажник вентиляции', phone: '+375 (29) 000-00-06', brigadeId: 'db02', qualification: '4 разряд' },
+        { id: 'dw07', name: 'Станислав Гончар', role: 'Сварщик-монтажник', phone: '+375 (29) 000-00-07', brigadeId: 'db02', qualification: '4 разряд, допуск на высоту' },
+        { id: 'dw08', name: 'Николай Жук', role: 'Отделочник', phone: '+375 (29) 000-00-08', brigadeId: 'db03', qualification: '5 разряд' },
+        { id: 'dw09', name: 'Павел Сидорчук', role: 'Отделочник', phone: '+375 (29) 000-00-09', brigadeId: 'db03', qualification: '4 разряд' },
+        { id: 'dw10', name: 'Елена Коваль', role: 'Плиточник', phone: '+375 (29) 000-00-10', brigadeId: 'db03', qualification: '4 разряд' },
+        { id: 'dw11', name: 'Алексей Мельник', role: 'Монтажник слаботочных систем', phone: '+375 (29) 000-00-11', brigadeId: 'db04', qualification: '5 разряд' },
+        { id: 'dw12', name: 'Артём Рудь', role: 'Монтажник СКС', phone: '+375 (29) 000-00-12', brigadeId: 'db04', qualification: '3 разряд' },
+        { id: 'dw13', name: 'Виктор Савич', role: 'Инженер-теплотехник', phone: '+375 (29) 000-00-13', brigadeId: 'db05', qualification: '5 разряд' },
+        { id: 'dw14', name: 'Олег Литвин', role: 'Монтажник отопления', phone: '+375 (29) 000-00-14', brigadeId: 'db05', qualification: '4 разряд' },
+        { id: 'dw15', name: 'Максим Ермак', role: 'Сварщик', phone: '+375 (29) 000-00-15', brigadeId: 'db05', qualification: '4 разряд' }
+      ],
+      docs: [
+        { id: 'dd01', title: 'Инструкция по охране труда на объекте', tag: 'Охрана труда', body: 'Перед началом работ проверьте инструмент и СИЗ. Работы на высоте — только со страховкой.', at: now, acks: [] },
+        { id: 'dd02', title: 'Регламент приёмки скрытых работ', tag: 'Регламент', body: 'Фотофиксация до закрытия конструкций, подпись прораба и заказчика. Замечания — в чат объекта.', at: now, acks: [] }
+      ],
       cashEntries: [
         { id: 'dc01', type: 'in', category: 'Оплата заказчика', amount: 135000, date: ago(20).slice(0, 10), supplier: '', objectId: o1id, note: 'Аванс по договору' },
-        { id: 'dc02', type: 'out', category: 'Материалы', amount: 86000, date: ago(10).slice(0, 10), supplier: 'ЭлектроСнаб', objectId: o1id, note: 'Закупка материалов' }
+        { id: 'dc02', type: 'out', category: 'Материалы', amount: 86000, date: ago(10).slice(0, 10), supplier: 'ЭлектроСнаб', objectId: o1id, note: 'Закупка материалов' },
+        { id: 'dc03', type: 'in', category: 'Оплата заказчика', amount: 60000, date: ago(14).slice(0, 10), supplier: '', objectId: o3id, note: 'Аванс по коттеджу' },
+        { id: 'dc04', type: 'out', category: 'Материалы', amount: 54000, date: ago(7).slice(0, 10), supplier: 'СтройБаза', objectId: o3id, note: 'Гипсокартон и профиль' }
       ],
       shifts: [], advances: [],
       prices: [
@@ -400,6 +473,11 @@ var pendingPhotos = [];
     var tbb = $('#topBackBtn'); if (tbb) tbb.addEventListener('click', goBackNav);
     var chipEl = $('#userChip'); if (chipEl) { chipEl.style.cursor = 'pointer'; chipEl.title = 'Профиль и пароль'; chipEl.addEventListener('click', openProfile); }
     var lb = $('#logoutBtn'); if (lb) lb.addEventListener('click', async function () {
+      if (mode === 'demo') {
+        mode = 'server'; me = null; company = null; data = { objects: [] }; state = { view: 'list', id: null, tab: 'money' };
+        try { var du = new URL(location.href); du.searchParams.delete('demo'); history.replaceState(null, '', du.pathname + du.search + du.hash); } catch (e) {}
+        renderAuth('login'); return;
+      }
       try { await api('POST', '/api/logout'); } catch (e) {}
       try { localStorage.removeItem(AUTO_KEY); } catch (e) {}
       me = null; company = null; data = { objects: [] }; state = { view: 'list', id: null, tab: 'money' };
@@ -429,14 +507,14 @@ var pendingPhotos = [];
     if (mode === 'server') {
       if (chip) { chip.hidden = !me; if (me) chip.textContent = me.name + ' · ' + (ROLE_LABEL[me.role] || me.role); }
       if (tb) tb.hidden = !(me && me.role === 'owner' && (hasMod('team') || (myPlan && ((myPlan.clientsUsed || 0) + (myPlan.clientsPending || 0) > 0))));
-      if (lb) lb.hidden = !me;
+      if (lb) { lb.hidden = !me; lb.textContent = 'Выйти'; }
       if (badge) badge.textContent = me && company ? company.name : 'вход';
       var exb = $('#exportBtn'); if (exb) exb.hidden = !me || me.role === 'client';
       var curb = $('#cur'); if (curb) curb.hidden = !me || me.role === 'client';
     } else {
       if (chip) chip.hidden = true;
       if (tb) tb.hidden = true;
-      if (lb) lb.hidden = true;
+      if (lb) { lb.hidden = false; lb.textContent = 'Выйти из демо'; }
       if (badge) badge.textContent = 'демо';
     }
     var tbb2 = $('#topBackBtn'); if (tbb2) tbb2.hidden = !(state && state.view !== 'list' && (mode !== 'server' || !!me));
@@ -447,6 +525,13 @@ var pendingPhotos = [];
   }
 
   /* ---------------- auth ---------------- */
+  function enterDemoMode() {
+    mode = 'demo'; offline = false; me = null; company = null;
+    try { var u = new URL(location.href); u.searchParams.delete('demo'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {}
+    loadDemo(); state = { view: 'list', id: null, tab: 'money' };
+    initChrome(); render();
+    toast('Демо-аккаунт: 5 объектов, 20 инструментов, 5 бригад и склад уже внутри');
+  }
   function renderAuth(tab) {
     syncHeader();
     document.body.classList.add("auth-mode");
@@ -458,9 +543,11 @@ var pendingPhotos = [];
       '<div class="auth-tabs">' +
         '<button type="button" data-auth-tab="login" class="' + (tab === 'login' ? 'active' : '') + '">Вход</button>' +
         '<button type="button" data-auth-tab="register" class="' + (tab === 'register' ? 'active' : '') + '">Регистрация</button>' +
-      '</div><div id="authBody"></div></div></div>';
+      '</div><div id="authBody"></div>' +
+      '<div class="auth-demo"><button type="button" id="demoEntryBtn" class="btn btn-full ghost-dark">Демо-аккаунт</button><div class="auth-hint">Без регистрации: 5 объектов, склад, 20 инструментов, 5 бригад и фотоотчёты уже заполнены. Данные — ваша локальная копия в браузере.</div></div></div></div>';
     $$('[data-auth-tab]').forEach(function (b) { b.addEventListener('click', function () { renderAuth(authTab = b.getAttribute('data-auth-tab')); }); });
     if (tab === 'register') authRegisterForm(); else authLoginForm();
+    var demoEntry = $('#demoEntryBtn'); if (demoEntry) demoEntry.addEventListener('click', enterDemoMode);
   }
   var authTab = 'login';
   function setupPhoneInputs() {
@@ -1039,13 +1126,48 @@ var pendingPhotos = [];
   }
 
   function tabLab(o, t) {
+    var br = (staffData && staffData.brigades) || [], ws = (staffData && staffData.workers) || [];
+    var assigned = br.filter(function (b) { return b.objectId === o.id; });
+    var brigadesHtml = '';
+    if (!staffData) {
+      brigadesHtml = '<div class="empty">Загрузка бригад…</div>';
+    } else if (!assigned.length) {
+      brigadesHtml = '<div class="empty">За этим объектом бригада пока не закреплена. Назначить можно в разделе «Персонал».</div>';
+    } else {
+      brigadesHtml = '<div class="obj-brigades">' + assigned.map(function (b) {
+        var n = ws.filter(function (w) { return w.brigadeId === b.id; }).length;
+        return '<button type="button" class="brigade-link" data-open-brigade="' + b.id + '"><span><b>' + esc(b.name) + '</b><span class="bl-meta">Бригадир: ' + esc(b.leader || 'не указан') + ' · ' + n + ' чел. в списке</span></span><span class="bl-arrow">Состав →</span></button>';
+      }).join('') + '</div>';
+    }
     var rows = (o.labor || []).map(function (l) {
       return '<tr><td>' + esc(l.name) + '</td><td class="num">' + money(l.amount) + '</td><td class="num"><button class="del" data-del="lab:' + l.id + '" title="Удалить">×</button></td></tr>';
     }).join('');
-    return ((o.labor || []).length
+    return '<div class="obj-brigades-block"><h2 class="obj-lab-h">Бригады на объекте</h2>' + brigadesHtml + '</div>' +
+      '<h2 class="obj-lab-h">Работы и выплаты</h2>' +
+      ((o.labor || []).length
       ? '<table><tr><th>Работа</th><th class="num">Сумма</th><th></th></tr>' + rows + '<tr class="total"><td>Итого бригада</td><td class="num">' + money(t.lab) + '</td><td></td></tr></table>'
       : '<div class="empty">Работы не внесены</div>') +
       '<form class="inline wide" data-form="lab"><input name="name" placeholder="Что сделали (бригада, этап)" required><input name="amount" type="number" min="0" step="0.01" placeholder="Сумма" required><select class="field" name="stageId"><option value="">Без этапа</option>' + (o.stages || []).map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('') + '</select><button class="btn small" type="submit">Добавить</button></form>';
+  }
+  function openBrigadeCard(id) {
+    if (!staffData) return;
+    var b = (staffData.brigades || []).filter(function (x) { return x.id === id; })[0]; if (!b) return;
+    var members = (staffData.workers || []).filter(function (w) { return w.brigadeId === id; });
+    var rows = members.map(function (w) {
+      return '<tr><td><b>' + esc(w.name) + '</b></td><td>' + esc(w.role || '—') + '</td><td class="muted">' + esc(w.phone || '—') + '</td><td>' + esc(w.qualification || '—') + '</td></tr>';
+    }).join('');
+    var where = b.objectId && obj(b.objectId) ? esc(obj(b.objectId).name) : 'объект не назначен';
+    var m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = '<div class="sheet"><h2>' + esc(b.name) + '</h2>' +
+      '<div class="muted" style="margin-bottom:10px">Бригадир: ' + esc(b.leader || 'не указан') + ' · ' + where + ' · по штату: ' + (Number(b.headcount) || 0) + ' чел.</div>' +
+      (members.length
+        ? '<div class="table-scroll"><table><tr><th>Сотрудник</th><th>Должность</th><th>Телефон</th><th>Допуск</th></tr>' + rows + '</table></div>'
+        : '<div class="empty">В составе бригады пока нет людей.</div>') +
+      '<div class="actions"><button class="btn" type="button" id="brigadeCardOk">Закрыть</button></div></div>';
+    document.body.appendChild(m);
+    var close = function () { m.remove(); };
+    m.addEventListener('click', function (e) { if (e.target === m) close(); });
+    $('#brigadeCardOk', m).addEventListener('click', close);
   }
 
   function tabDocs(o, t) {
@@ -1891,7 +2013,7 @@ var pendingPhotos = [];
       tabItems.push(['docs', 'Документы']);
       tabItems.push(['chat', 'Комментарии']);
       add('↳ ' + cur.name, function () { render(); }, false);
-      tabItems.forEach(function (t) { add('    ' + t[1], function () { state.tab = t[0]; render(); if (t[0] === 'tools' && !toolsData) { api('GET', '/api/tools').then(function (d) { toolsData = d; render(); }, function (e) { toast(e.message); }); } }, state.tab === t[0]); });
+      tabItems.forEach(function (t) { add('    ' + t[1], function () { state.tab = t[0]; render(); if (t[0] === 'tools' && !toolsData) { api('GET', '/api/tools').then(function (d) { toolsData = d; render(); }, function (e) { toast(e.message); }); } if (t[0] === 'lab' && !staffData) { api('GET', '/api/staff').then(function (d) { staffData = d; render(); }, function (e) { toast(e.message); }); } }, state.tab === t[0]); });
       items.push({ divider: 'Остальные разделы' });
     }
     add('Объекты', function () { state.view = 'list'; state.id = null; render(); }, state.view === 'list');
@@ -2466,7 +2588,8 @@ var pendingPhotos = [];
     }); });
     $$('[data-object-add-tool]').forEach(function (b) { b.addEventListener('click', function () { objectToolAddModal(obj(b.getAttribute('data-object-add-tool'))); }); });
     $$('[data-object-move-tool]').forEach(function (b) { b.addEventListener('click', function () { toolIssueModal(b.getAttribute('data-object-move-tool')); }); });
-    var stfb = $('[data-act="staff-back"]'); if (stfb) stfb.addEventListener('click', function () { state.view = 'list'; render(); }); 
+    var stfb = $('[data-act="staff-back"]'); if (stfb) stfb.addEventListener('click', function () { state.view = 'list'; render(); });
+    $$('[data-open-brigade]').forEach(function (b) { b.addEventListener('click', function () { openBrigadeCard(b.getAttribute('data-open-brigade')); }); });
     var bf = $('#brigadeForm'); if (bf) bf.addEventListener('submit', async function (e) {
       e.preventDefault();
       var fd = new FormData(bf);
@@ -2750,6 +2873,7 @@ var pendingPhotos = [];
   /* ---------------- старт ---------------- */
   async function boot() {
     applyTheme(lightTheme ? 'light' : 'dark', false);
+    try { if (new URLSearchParams(location.search).get('demo') === '1') { mode = 'demo'; loadDemo(); initChrome(); render(); return; } } catch (e) {}
     try {
       var r = await fetch(apiUrl('/api/me'), { credentials: 'same-origin', headers: authHeader({}) });
       if (r.status === 401) {
