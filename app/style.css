@@ -1000,3 +1000,11 @@ body.light .brigade-member:hover{background:#fff;border-color:var(--cyan)}
   .brigade-card-actions .btn{width:100%;justify-content:center}
   .brigade-select{min-width:120px}
 }
+
+/* v75: все бригады компании в карточке объекта */
+.obj-brigades-other{margin-top:18px}
+.obj-brigades-other .obj-lab-h{font-size:15px}
+.brigade-link .bl-members.bl-empty{font-style:italic;color:var(--muted2)}
+@media (max-width:720px){
+  .obj-brigades-other{margin-top:14px}
+}

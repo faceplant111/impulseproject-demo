@@ -26,8 +26,9 @@
 var offline = false, clientAcceptance = false;
 var members = [], clientNotifs = [], weeklyReport = null, paymentNotice = null;
 var assistantQuery = '', assistantAnswer = '';
-var APP_VERSION = 'v74';
+var APP_VERSION = 'v75';
 var APP_UPDATES = [
+  { v: 'v75', title: 'В карточке объекта — все бригады компании', items: ['В разделе объекта «Бригада» теперь показываются не только закреплённые за объектом бригады, но и все остальные бригады компании в блоке «Другие бригады компании».', 'У каждой бригады сразу виден весь состав (имена), а нажатие на бригаду открывает карточку с должностями, телефонами и допусками.', 'Если у объекта нет закреплённой бригады, его состав всё равно можно посмотреть здесь же.'] },
   { v: 'v74', title: 'Обмен с 1С через API и заявки сайта в 1С', items: ['API для 1С расширен: полная карточка объекта с этапами, материалами, работами и оплатами; добавление оплат и материалов из 1С с защитой от дублей по externalId; справочник цен и номенклатуры из 1С.', 'Новые заявки с сайта можно автоматически отправлять в 1С или CRM: задайте LEADS_WEBHOOK_URL (и при желании LEADS_WEBHOOK_SECRET) в .env — заявка уйдёт JSON-запросом с событием lead.created.', 'В разделах «Интеграции» и «API» описаны адреса, примеры и заголовок X-API-Key; подробная инструкция — в docs/1C_INTEGRATION.md.'] },
   { v: 'v73', title: 'Бригады: полный состав и перевод сотрудников', items: ['В «Персонале» у каждой бригады теперь виден весь состав: имена, должности и квалификация. Кнопка «Состав и телефоны →» открывает карточку с контактами и допусками.', 'В карточке объекта у закреплённой бригады под названием показываются все люди, которые в неё входят.', 'Сотрудника можно перевести в другую бригаду прямо из таблицы «Люди» — выберите бригаду в списке.', 'Исправлено: в демо-аккаунте добавление и удаление бригад, сотрудников и изменение штата теперь сохраняются, а не пропадают после перезагрузки.'] },
   { v: 'v72', title: 'Евро, возврат на главную и короткая страница о продукте', items: ['В выбор валюты добавлен евро (€) — суммы в приложении можно показывать в €. Переключатель валюты теперь виден и в демо-аккаунте, если войти в него с экрана входа.', 'Нажмите на логотип «IMPULSE PROJECT» в шапке, на надпись в меню или в футере — приложение вернётся на главную, к списку объектов, и сбросит фильтры.', 'Страница «О продукте» стала короче: главное — на первом экране, остальные разделы открываются во вкладках «Возможности», «Что это даёт», «Как работает», «Как выглядит», «Расчёт выгоды», «Тарифы», «Вопросы» и «Заявка».'] },
@@ -1309,6 +1310,17 @@ var pendingPhotos = [];
   function tabLab(o, t) {
     var br = (staffData && staffData.brigades) || [], ws = (staffData && staffData.workers) || [];
     var assigned = br.filter(function (b) { return b.objectId === o.id; });
+    var others = br.filter(function (b) { return b.objectId !== o.id; });
+    var brigadeCard = function (b, showObject) {
+      var members = ws.filter(function (w) { return w.brigadeId === b.id; });
+      var names = members.map(function (w) { return esc(w.name); }).join(', ');
+      var where = '';
+      if (showObject) {
+        var bo = b.objectId ? obj(b.objectId) : null;
+        where = ' · ' + (bo ? 'объект: ' + esc(bo.name) : 'объект не назначен');
+      }
+      return '<button type="button" class="brigade-link" data-open-brigade="' + b.id + '"><span><b>' + esc(b.name) + '</b><span class="bl-meta">Бригадир: ' + esc(b.leader || 'не указан') + ' · ' + members.length + ' чел. в списке' + where + '</span>' + (names ? '<span class="bl-members">' + names + '</span>' : '<span class="bl-members bl-empty">В составе пока никого нет</span>') + '</span><span class="bl-arrow">Состав →</span></button>';
+    };
     var brigadesHtml = '';
     if (!staffData) {
       brigadesHtml = '<div class="empty">Загрузка бригад…</div>';
@@ -1316,15 +1328,19 @@ var pendingPhotos = [];
       brigadesHtml = '<div class="empty">За этим объектом бригада пока не закреплена. Назначить можно в разделе «Персонал».</div>';
     } else {
       brigadesHtml = '<div class="obj-brigades">' + assigned.map(function (b) {
-        var members = ws.filter(function (w) { return w.brigadeId === b.id; });
-        var names = members.map(function (w) { return esc(w.name); }).join(', ');
-        return '<button type="button" class="brigade-link" data-open-brigade="' + b.id + '"><span><b>' + esc(b.name) + '</b><span class="bl-meta">Бригадир: ' + esc(b.leader || 'не указан') + ' · ' + members.length + ' чел. в списке</span>' + (names ? '<span class="bl-members">' + names + '</span>' : '') + '</span><span class="bl-arrow">Состав →</span></button>';
+        return brigadeCard(b, false);
       }).join('') + '</div>';
+    }
+    var othersHtml = '';
+    if (staffData && others.length) {
+      othersHtml = '<div class="obj-brigades-block obj-brigades-other"><h2 class="obj-lab-h">Другие бригады компании</h2>' +
+        '<p class="muted" style="font-size:12.5px;margin:-4px 0 10px">Состав любой бригады можно посмотреть здесь же — нажмите на неё.</p>' +
+        '<div class="obj-brigades">' + others.map(function (b) { return brigadeCard(b, true); }).join('') + '</div></div>';
     }
     var rows = (o.labor || []).map(function (l) {
       return '<tr><td>' + esc(l.name) + '</td><td class="num">' + money(l.amount) + '</td><td class="num"><button class="del" data-del="lab:' + l.id + '" title="Удалить">×</button></td></tr>';
     }).join('');
-    return '<div class="obj-brigades-block"><h2 class="obj-lab-h">Бригады на объекте</h2>' + brigadesHtml + '</div>' +
+    return '<div class="obj-brigades-block"><h2 class="obj-lab-h">Бригады на объекте</h2>' + brigadesHtml + '</div>' + othersHtml +
       '<h2 class="obj-lab-h">Работы и выплаты</h2>' +
       ((o.labor || []).length
       ? '<table><tr><th>Работа</th><th class="num">Сумма</th><th></th></tr>' + rows + '<tr class="total"><td>Итого бригада</td><td class="num">' + money(t.lab) + '</td><td></td></tr></table>'
@@ -2635,6 +2651,8 @@ var pendingPhotos = [];
         var map = { stage: 'stages', mat: 'mat', payment: 'money', photo: 'photo', brigade: 'lab', tools: 'tools' };
         state.tab = map[k] || 'overview';
         render();
+        if (k === 'brigade' && !staffData && hasMod('team')) { api('GET', '/api/staff').then(function (d) { staffData = d; if (state.view === 'obj' && state.tab === 'lab') render(); }, function (e) { toast(e.message); }); }
+        if (k === 'tools' && !toolsData && hasMod('tools')) { api('GET', '/api/tools').then(function (d) { toolsData = d; if (state.view === 'obj' && state.tab === 'tools') render(); }, function (e) { toast(e.message); }); }
         var focusSel = k === 'stage' ? '[data-form="stage"] input[name="name"]' : k === 'mat' ? '[data-form="mat"] input[name="name"]' : k === 'payment' ? '[data-form="pay"] input[name="amount"]' : null;
         if (focusSel) { var f = $(focusSel); if (f) { try { f.focus(); f.scrollIntoView({ block: 'center' }); } catch (e) {} } }
       });
