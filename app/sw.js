@@ -1,7 +1,7 @@
 /* Impulse Project — service worker (PWA): офлайн-оболочка приложения */
-const VERSION = 'v75';
+const VERSION = 'v76';
 const CACHE = 'impulse-shell-' + VERSION;
-const SHELL = ['./index.html', './style.css?v=75', './app.js?v=75', './manifest.webmanifest', './config.js'];
+const SHELL = ['./index.html', './style.css?v=76', './app.js?v=76', './manifest.webmanifest', './config.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
