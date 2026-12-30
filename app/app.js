@@ -22,12 +22,14 @@
   var myPlan = null;
   var plansData = null;
   var staffData = null;
-  var toolsData = null, templatesData = null, notifData = null, notifUnread = 0;
+var toolsData = null, templatesData = null, notifData = null, notifUnread = 0;
+var auditData = null, objHistory = null, objHistoryFor = null;
 var offline = false, clientAcceptance = false;
 var members = [], clientNotifs = [], weeklyReport = null, paymentNotice = null;
 var assistantQuery = '', assistantAnswer = '';
-var APP_VERSION = 'v75';
+var APP_VERSION = 'v76';
 var APP_UPDATES = [
+  { v: 'v76', title: 'Имя, фамилия, должность и история изменений', items: ['При регистрации теперь указываются имя, фамилия и должность; их можно изменить в профиле. В шапке и в команде видно ФИО и должность.', 'В материалах, оплатах, работах бригады, этапах, фото, задачах и инструментах показывается, кто добавил запись и его должность.', 'В карточке объекта появилась вкладка «История»: кто и что добавил или изменил по объекту. В меню — общая «История изменений» с понятными действиями и автором.', 'Демо-режим тоже показывает автора изменений и ведёт историю действий в браузере.'] },
   { v: 'v75', title: 'В карточке объекта — все бригады компании', items: ['В разделе объекта «Бригада» теперь показываются не только закреплённые за объектом бригады, но и все остальные бригады компании в блоке «Другие бригады компании».', 'У каждой бригады сразу виден весь состав (имена), а нажатие на бригаду открывает карточку с должностями, телефонами и допусками.', 'Если у объекта нет закреплённой бригады, его состав всё равно можно посмотреть здесь же.'] },
   { v: 'v74', title: 'Обмен с 1С через API и заявки сайта в 1С', items: ['API для 1С расширен: полная карточка объекта с этапами, материалами, работами и оплатами; добавление оплат и материалов из 1С с защитой от дублей по externalId; справочник цен и номенклатуры из 1С.', 'Новые заявки с сайта можно автоматически отправлять в 1С или CRM: задайте LEADS_WEBHOOK_URL (и при желании LEADS_WEBHOOK_SECRET) в .env — заявка уйдёт JSON-запросом с событием lead.created.', 'В разделах «Интеграции» и «API» описаны адреса, примеры и заголовок X-API-Key; подробная инструкция — в docs/1C_INTEGRATION.md.'] },
   { v: 'v73', title: 'Бригады: полный состав и перевод сотрудников', items: ['В «Персонале» у каждой бригады теперь виден весь состав: имена, должности и квалификация. Кнопка «Состав и телефоны →» открывает карточку с контактами и допусками.', 'В карточке объекта у закреплённой бригады под названием показываются все люди, которые в неё входят.', 'Сотрудника можно перевести в другую бригаду прямо из таблицы «Люди» — выберите бригаду в списке.', 'Исправлено: в демо-аккаунте добавление и удаление бригад, сотрудников и изменение штата теперь сохраняются, а не пропадают после перезагрузки.'] },
@@ -74,6 +76,7 @@ var pendingPhotos = [];
   }
   function n(v) { var x = parseFloat(v); return isFinite(x) ? x : 0; }
   function money(v) { return n(v).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + '\u00A0' + CUR; }
+  function byLine(by, byPosition) { return by ? '<span class="by-line">Добавил: ' + esc(by) + (byPosition ? ' · ' + esc(byPosition) : '') + '</span>' : ''; }
   function pct(v) { return (isFinite(v) ? v.toFixed(0) : '0') + '%'; }
   function isBrigade() { return me && me.role === 'brigade'; }
   function isOwner() { return !me || me.role === 'owner'; }
@@ -205,7 +208,12 @@ var pendingPhotos = [];
     try { data = JSON.parse(lsGet(KEY)); } catch (e) { data = null; }
     if (!data || !Array.isArray(data.objects) || Number(data.demoVersion || 0) < 2) { data = seed(); lsSet(KEY, JSON.stringify(data)); }
     normalizeObjects();
-    me = { id: 'demo', name: 'Демо', role: 'owner' }; company = { id: 'demo', name: 'Демо-компания' };
+    me = { id: 'demo', name: 'Демо Владелец', firstName: 'Демо', lastName: 'Владелец', position: 'Директор', role: 'owner', phone: '' }; company = { id: 'demo', name: 'Демо-компания' };
+    (data.objects || []).forEach(function (o) {
+      if (!o.createdByName) { o.createdByName = me.name; o.createdByPosition = me.position; }
+      ['materials', 'labor', 'payments', 'stages'].forEach(function (k) { (o[k] || []).forEach(function (it) { if (it && !it.by) { it.by = me.name; it.byPosition = me.position; } }); });
+      (o.photos || []).forEach(function (p) { if (p && !p.author) p.author = me.name; if (p && !p.authorPosition) p.authorPosition = me.position; });
+    });
   }
   function demoStoreSave() { try { localStorage.setItem('impulse_demo_store_v1', JSON.stringify(demoStore)); } catch (e) {} }
   function demoStoreInit() {
@@ -330,7 +338,7 @@ var pendingPhotos = [];
       if (path === '/api/prices') return { prices: demoStore.prices };
       if (path === '/api/notifications') return { reminders: getReminders().map(function (r) { return (r.title ? r.title + ': ' : '') + (r.text || ''); }), events: [] };
       if (path === '/api/templates') return { templates: demoStore.templates };
-      if (path === '/api/team') return { users: [{ id: 'demo', name: 'Демо', phone: '', role: 'owner' }], invites: demoStore.invites };
+      if (path === '/api/team') return { users: [{ id: 'demo', name: 'Демо Владелец', firstName: 'Демо', lastName: 'Владелец', position: 'Директор', phone: '', role: 'owner' }], invites: demoStore.invites };
       if (path === '/api/plan') return { current: { code: 'network', name: 'Сеть — демо', used: data.objects.length, limit: 100000, usersUsed: 1, users: 100000, until: '', expired: false, expiredPlan: '', daysLeft: null, refCode: 'DEMO', discountPct: 0 }, plans: [{ code: 'free', name: 'Бесплатный', limit: 1, users: 1, priceM: 0, priceY: 0, modules: ['core'] }, { code: 'brigade', name: 'Бригада', limit: 5, users: 10, priceM: 39, priceY: 31.2, perUser: true, modules: ['core', 'team', 'tasks', 'docs'] }, { code: 'company', name: 'Компания', limit: 15, users: 25, priceM: 690, priceY: 552, modules: ['core', 'team', 'tasks', 'docs', 'stock', 'tools'] }, { code: 'network', name: 'Сеть', limit: 100000, users: 100000, priceM: 1290, priceY: 1032, modules: ['core', 'team', 'tasks', 'docs', 'stock', 'tools', 'api'] }] };
       if (path === '/api/invoices') return { invoices: [] };
       if (path === '/api/apikeys') return { keys: demoStore.apiKeys };
@@ -357,7 +365,7 @@ var pendingPhotos = [];
       }
       if (path === '/api/tools') {
         if (!String(b.name || '').trim()) throw new Error('Укажите название инструмента');
-        var nt = { id: uid(), name: String(b.name).trim(), serial: String(b.serial || '').trim(), category: String(b.category || '').trim(), locationId: String(b.locationId || ''), status: 'stock', holder: '', dueCheck: String(b.dueCheck || ''), note: String(b.note || ''), history: [{ at: new Date().toISOString(), text: 'Добавлен на учёт', by: me.name }] };
+        var nt = { id: uid(), name: String(b.name).trim(), serial: String(b.serial || '').trim(), category: String(b.category || '').trim(), locationId: String(b.locationId || ''), status: 'stock', holder: '', dueCheck: String(b.dueCheck || ''), note: String(b.note || ''), createdByName: me.name, createdByPosition: me.position || '', history: [{ at: new Date().toISOString(), text: 'Добавлен на учёт', by: me.name, byPosition: me.position || '' }] };
         demoStore.tools.push(nt); demoStoreSave(); return { tool: nt };
       }
       var tm = /^\/api\/tools\/([^/]+)\/action$/.exec(path);
@@ -372,7 +380,7 @@ var pendingPhotos = [];
         else throw new Error('Неизвестное действие');
         tool.history = tool.history || []; tool.history.push({ at: new Date().toISOString(), text: msg, by: me.name }); demoStoreSave(); return { tool: tool };
       }
-      if (path === '/api/tasks') { var task = { id: uid(), title: String(b.title || '').trim(), objectId: String(b.objectId || ''), assignee: String(b.assignee || ''), due: String(b.due || ''), status: 'new', note: '', createdAt: new Date().toISOString() }; if (!task.title) throw new Error('Укажите задачу'); demoStore.tasks.push(task); demoStoreSave(); return { task: task }; }
+      if (path === '/api/tasks') { var task = { id: uid(), title: String(b.title || '').trim(), objectId: String(b.objectId || ''), assignee: String(b.assignee || ''), due: String(b.due || ''), status: 'new', note: '', createdAt: new Date().toISOString(), createdBy: me.name, createdByPosition: me.position || '' }; if (!task.title) throw new Error('Укажите задачу'); demoStore.tasks.push(task); demoStoreSave(); return { task: task }; }
       var tsm = /^\/api\/tasks\/([^/]+)\/status$/.exec(path);
       if (tsm) { var et = demoStore.tasks.filter(function (x) { return x.id === tsm[1]; })[0]; if (et) { et.status = String(b.status || 'new'); demoStoreSave(); return { task: et }; } return { ok: true }; }
       if (path === '/api/stock/in') {
@@ -396,10 +404,10 @@ var pendingPhotos = [];
       if (path === '/api/docs') { var doc = { id: uid(), title: String(b.title || '').trim(), tag: String(b.tag || 'Прочее'), body: String(b.body || ''), at: new Date().toISOString(), acks: [] }; if (!doc.title) throw new Error('Укажите название'); demoStore.docs.push(doc); demoStoreSave(); return { doc: doc }; }
       var dack = /^\/api\/docs\/([^/]+)\/ack$/.exec(path);
       if (dack) { var dd = demoStore.docs.filter(function (x) { return x.id === dack[1]; })[0]; if (dd) { dd.acks = dd.acks || []; if (!dd.acks.some(function (a) { return a.userId === me.id; })) dd.acks.push({ userId: me.id, at: new Date().toISOString() }); demoStoreSave(); } return { ok: true }; }
-      if (path === '/api/cash') { var ce = { id: uid(), type: String(b.type || 'out'), category: String(b.category || '').trim(), amount: n(b.amount), date: String(b.date || new Date().toISOString().slice(0, 10)), supplier: String(b.supplier || ''), objectId: String(b.objectId || ''), note: String(b.note || '') }; if (!ce.category || ce.amount <= 0) throw new Error('Укажите статью и сумму'); demoStore.cashEntries.push(ce); demoStoreSave(); return { entry: ce }; }
-      if (path === '/api/payroll/shifts') { var sh = { id: uid(), date: String(b.date || ''), workerName: String(b.workerName || ''), kind: String(b.kind || 'hour'), hours: n(b.hours), rate: n(b.rate), amount: n(b.amount) || n(b.hours) * n(b.rate), note: String(b.note || '') }; demoStore.shifts.push(sh); demoStoreSave(); return { shift: sh }; }
-      if (path === '/api/payroll/advances') { var ad = { id: uid(), date: String(b.date || ''), workerName: String(b.workerName || ''), amount: n(b.amount), note: String(b.note || '') }; demoStore.advances.push(ad); demoStoreSave(); return { advance: ad }; }
-      if (path === '/api/prices') { var pr = { id: uid(), date: String(b.date || ''), name: String(b.name || ''), unit: String(b.unit || 'шт'), price: n(b.price), supplier: String(b.supplier || ''), note: String(b.note || '') }; demoStore.prices.push(pr); demoStoreSave(); return { price: pr }; }
+      if (path === '/api/cash') { var ce = { id: uid(), type: String(b.type || 'out'), category: String(b.category || '').trim(), amount: n(b.amount), date: String(b.date || new Date().toISOString().slice(0, 10)), supplier: String(b.supplier || ''), objectId: String(b.objectId || ''), note: String(b.note || ''), by: me.name, byPosition: me.position || '' }; if (!ce.category || ce.amount <= 0) throw new Error('Укажите статью и сумму'); demoStore.cashEntries.push(ce); demoStoreSave(); return { entry: ce }; }
+      if (path === '/api/payroll/shifts') { var sh = { id: uid(), date: String(b.date || ''), workerName: String(b.workerName || ''), kind: String(b.kind || 'hour'), hours: n(b.hours), rate: n(b.rate), amount: n(b.amount) || n(b.hours) * n(b.rate), note: String(b.note || ''), by: me.name, byPosition: me.position || '' }; demoStore.shifts.push(sh); demoStoreSave(); return { shift: sh }; }
+      if (path === '/api/payroll/advances') { var ad = { id: uid(), date: String(b.date || ''), workerName: String(b.workerName || ''), amount: n(b.amount), note: String(b.note || ''), by: me.name, byPosition: me.position || '' }; demoStore.advances.push(ad); demoStoreSave(); return { advance: ad }; }
+      if (path === '/api/prices') { var pr = { id: uid(), date: String(b.date || ''), name: String(b.name || ''), unit: String(b.unit || 'шт'), price: n(b.price), supplier: String(b.supplier || ''), note: String(b.note || ''), by: me.name, byPosition: me.position || '' }; demoStore.prices.push(pr); demoStoreSave(); return { price: pr }; }
       if (path === '/api/apikeys') { var ak = { id: uid(), name: String(b.name || ''), key: 'imp_demo_' + uid(), createdAt: new Date().toISOString(), lastUsed: null }; demoStore.apiKeys.push(ak); demoStoreSave(); return { key: ak }; }
       if (path === '/api/templates/use') { var tt = demoStore.templates.filter(function (x) { return x.id === b.templateId; })[0]; if (!tt) throw new Error('Шаблон не найден'); var no = { id: uid(), name: String(b.name || tt.name), client: String(b.client || ''), contract: n(b.contract), status: 'work', created: new Date().toLocaleDateString('ru-RU'), materials: (tt.materials || []).map(function (m) { return { id: uid(), name: m.name, qty: n(m.qty), price: n(m.price), stageId: '' }; }), labor: (tt.labor || []).map(function (l) { return { id: uid(), name: l.name, amount: n(l.amount), stageId: '' }; }), payments: [], photos: [], stages: (tt.stages || []).map(function (s) { return { id: uid(), name: s.name, status: 'todo', budget: 0 }; }) }; data.objects.unshift(no); var tc = (tt.tasks || []).length; (tt.tasks || []).forEach(function (x) { demoStore.tasks.push({ id: uid(), title: x.title || 'Задача из шаблона', objectId: no.id, assignee: '', due: '', status: 'new', note: '' }); }); try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} demoStoreSave(); return { object: no, tasksCreated: tc }; }
       if (path === '/api/templates') { var ntpl = { id: uid(), name: String(b.name || 'Шаблон'), contract: n(b.contract), stages: b.stages || [], materials: b.materials || [], labor: b.labor || [], tasks: b.tasks || [] }; demoStore.templates.push(ntpl); demoStoreSave(); return { template: ntpl }; }
@@ -560,7 +568,7 @@ var pendingPhotos = [];
   function syncHeader() {
     var chip = $('#userChip'), tb = $('#teamBtn'), lb = $('#logoutBtn'), badge = $('#modeBadge');
     if (mode === 'server') {
-      if (chip) { chip.hidden = !me; if (me) chip.textContent = me.name + ' · ' + (ROLE_LABEL[me.role] || me.role); }
+      if (chip) { chip.hidden = !me; if (me) chip.textContent = me.name + ' · ' + (me.position || ROLE_LABEL[me.role] || me.role); }
       if (tb) tb.hidden = !(me && me.role === 'owner' && (hasMod('team') || (myPlan && ((myPlan.clientsUsed || 0) + (myPlan.clientsPending || 0) > 0))));
       if (lb) { lb.hidden = !me; lb.textContent = 'Выйти'; }
       if (badge) badge.textContent = me && company ? company.name : 'вход';
@@ -769,7 +777,9 @@ var pendingPhotos = [];
 
   function authRegisterForm() {
     $('#authBody').innerHTML = '<form id="regForm" class="auth-form">' +
-      '<label>Как вас зовут<input name="name" required placeholder="Иван"></label>' +
+      '<label>Имя<input name="firstName" required placeholder="Иван" autocomplete="given-name"></label>' +
+      '<label>Фамилия<input name="lastName" required placeholder="Петров" autocomplete="family-name"></label>' +
+      '<label>Должность<input name="position" required placeholder="Прораб, директор, менеджер" autocomplete="organization-title"></label>' +
       '<label>Телефон<input name="phone" required placeholder="+375 29 000-00-00" autocomplete="username"></label>' +
       '<label>Пароль<input name="password" type="password" required minlength="6" placeholder="минимум 8 символов" autocomplete="new-password"></label>' +
       '<label>Название компании<input name="company" placeholder="ООО «СтройМонтаж»"></label>' +
@@ -782,7 +792,7 @@ var pendingPhotos = [];
     $('#regForm').addEventListener('submit', async function (e) {
       e.preventDefault(); var fd = new FormData(e.target);
       try {
-        var rr = await api('POST', '/api/register', { name: fd.get('name'), phone: fd.get('phone'), password: fd.get('password'), company: fd.get('company'), invite: fd.get('invite'), promo: fd.get('promo') });
+        var rr = await api('POST', '/api/register', { firstName: fd.get('firstName'), lastName: fd.get('lastName'), position: fd.get('position'), phone: fd.get('phone'), password: fd.get('password'), company: fd.get('company'), invite: fd.get('invite'), promo: fd.get('promo') });
         if (rr.token) lsSet(AUTO_KEY, rr.token);
         await loadState(); state = { view: 'list', id: null, tab: 'overview' }; initChrome(); render(); trackEvent('register'); toast('Готово! Вы вошли как ' + me.name);
         if (me && me.role !== 'client') setTimeout(function () { startTour(false); }, 350);
@@ -792,7 +802,7 @@ var pendingPhotos = [];
 
   /* ---------------- сохранение ---------------- */
   async function persist(o) {
-    if (mode === 'demo') { lsSet(KEY, JSON.stringify(data)); return; }
+    if (mode === 'demo') { o.updatedBy = me.name; o.updatedByPosition = me.position || ''; o.updatedAt = new Date().toISOString(); lsSet(KEY, JSON.stringify(data)); return; }
     if (offline) { queueOffline('PUT', '/api/objects/' + o.id, o, 'Изменения объекта'); writeOfflineCache(); return; }
     try { await api('PUT', '/api/objects/' + o.id, o); writeOfflineCache(); }
     catch (e) { if (!e.offline) throw e; offline = true; queueOffline('PUT', '/api/objects/' + o.id, o, 'Изменения объекта'); writeOfflineCache(); }
@@ -829,7 +839,7 @@ var pendingPhotos = [];
     var items = cs.slice(-200).map(function (c) {
       var role = ROLE_LABEL[c.authorRole] || c.authorRole || '';
       var dt = c.at ? new Date(c.at).toLocaleString('ru-RU') : '';
-      return '<div class="comment-item"><div class="comment-head"><b>' + esc(c.authorName) + '</b> <span class="muted">' + esc(role) + (dt ? ' · ' + esc(dt) : '') + '</span></div><div class="comment-text">' + commentHtmlText(c.text) + '</div></div>';
+      return '<div class="comment-item"><div class="comment-head"><b>' + esc(c.authorName) + '</b> <span class="muted">' + esc(role) + (c.authorPosition ? ' · ' + esc(c.authorPosition) : '') + (dt ? ' · ' + esc(dt) : '') + '</span></div><div class="comment-text">' + commentHtmlText(c.text) + '</div></div>';
     }).join('');
     var mnames = (members || []).map(function (u) { return '@' + String(u.name || '').split(' ')[0]; }).slice(0, 6).join(', ');
     var form = canPost ? '<form class="comment-form" data-comment-form="' + esc(o.id) + '"><textarea name="text" rows="2" placeholder="Сообщение… упомяните @" required></textarea><div class="comment-actions"><span class="comment-hint">Можно упомянуть: ' + esc(mnames || '@Имя') + '</span><button class="btn small" type="submit">Отправить</button></div></form>' : '<div class="auth-hint">Только просмотр.</div>';
@@ -1144,9 +1154,9 @@ var pendingPhotos = [];
     }
 
     var t = totals(o);
-    var tabLabels = { overview: 'Обзор', money: 'Деньги', stages: 'Этапы', mat: 'Материалы', lab: 'Бригада', photo: 'Фотоотчёт', tools: 'Инструменты', docs: 'Документы', chat: 'Комментарии' };
+    var tabLabels = { overview: 'Обзор', money: 'Деньги', stages: 'Этапы', mat: 'Материалы', lab: 'Бригада', photo: 'Фотоотчёт', tools: 'Инструменты', docs: 'Документы', chat: 'Комментарии', history: 'История' };
     var sectionLabel = tabLabels[state.tab] || tabLabels.overview;
-    var body = state.tab === 'overview' ? tabOverview(o, t) : state.tab === 'money' ? tabMoney(o, t) : state.tab === 'stages' ? tabStages(o) : state.tab === 'mat' ? tabMat(o, t) : state.tab === 'lab' ? tabLab(o, t) : state.tab === 'docs' ? tabDocs(o, t) : state.tab === 'tools' ? tabObjectTools(o) : state.tab === 'chat' ? commentsBlock(o) : tabPhoto(o);
+    var body = state.tab === 'overview' ? tabOverview(o, t) : state.tab === 'money' ? tabMoney(o, t) : state.tab === 'stages' ? tabStages(o) : state.tab === 'mat' ? tabMat(o, t) : state.tab === 'lab' ? tabLab(o, t) : state.tab === 'docs' ? tabDocs(o, t) : state.tab === 'tools' ? tabObjectTools(o) : state.tab === 'chat' ? commentsBlock(o) : state.tab === 'history' ? tabHistory(o) : tabPhoto(o);
     var headRight = '<div class="head-right"><span class="pill ' + st.cls + '">' + st.label + '</span>' +
       '<button type="button" class="btn small ghost-dark" data-act="share-obj">Ссылка клиенту</button>' +
       ((!me || me.role === 'owner' || me.role === 'foreman') ? '<button type="button" class="btn small ghost-dark" data-act="client-invite">Доступ заказчика</button>' : '') +
@@ -1155,7 +1165,7 @@ var pendingPhotos = [];
       '<button type="button" class="btn small ghost-dark" data-act="print-obj">Печать</button>' +
       (isOwner() ? '<button type="button" class="btn small danger" data-act="del-obj">Удалить</button>' : '') + '</div>';
     return '<button class="back" data-act="back">← Все объекты</button>' +
-      '<div class="page-head"><div><h1>' + esc(o.name) + '</h1><p class="sub">' + esc(o.client) + '</p></div>' + headRight + '</div>' +
+      '<div class="page-head"><div><h1>' + esc(o.name) + '</h1><p class="sub">' + esc(o.client) + (o.createdByName ? ' · создал: ' + esc(o.createdByName) + (o.createdByPosition ? ' (' + esc(o.createdByPosition) + ')' : '') : '') + (o.updatedByName ? ' · изменил: ' + esc(o.updatedByName) : '') + '</p></div>' + headRight + '</div>' +
       '<div class="kpis">' +
         '<div class="kpi"><div class="k">Смета</div><div class="v">' + money(o.contract) + '</div></div>' +
         '<div class="kpi"><div class="k">Затраты</div><div class="v">' + money(t.cost) + '</div></div>' +
@@ -1184,7 +1194,7 @@ var pendingPhotos = [];
         else reviewHtml = '<div class="stage-review bad"><b>Замечание заказчика:</b> ' + esc(s.review.comment || '') + (rvAt ? ' · ' + esc(rvAt) : '') + rvBy + (s.review.photo ? ' <a href="' + esc(s.review.photo) + '" target="_blank" rel="noopener">фото</a>' : '') + '</div>';
       }
       return '<div class="stage-row"><button type="button" class="stage-check ' + (s.status || 'todo') + '" data-stage-toggle="' + s.id + '" title="Нажмите, чтобы сменить статус">' + (s.status === 'done' ? '✓' : s.status === 'doing' ? '…' : '') + '</button>' +
-        '<div class="stage-name">' + esc(s.name) + dueHtml + reviewHtml + '</div><span class="pill ' + cls + '">' + lbl + '</span>' +
+        '<div class="stage-name">' + esc(s.name) + dueHtml + reviewHtml + byLine(s.by, s.byPosition) + '</div><span class="pill ' + cls + '">' + lbl + '</span>' +
         '<button type="button" class="del" data-del-stage="' + s.id + '" title="Удалить этап">×</button></div>';
     }).join('');
     var acceptanceHint = clientAcceptance
@@ -1281,7 +1291,7 @@ var pendingPhotos = [];
   }
   function tabMoney(o, t) {
     var rows = (o.payments || []).map(function (p) {
-      return '<tr><td>' + esc(p.date) + '</td><td class="num">' + money(p.amount) + '</td><td class="num"><button class="del" data-del="pay:' + p.id + '" title="Удалить">×</button></td></tr>';
+      return '<tr><td>' + esc(p.date) + byLine(p.by, p.byPosition) + '</td><td class="num">' + money(p.amount) + '</td><td class="num"><button class="del" data-del="pay:' + p.id + '" title="Удалить">×</button></td></tr>';
     }).join('');
     return '<table>' +
       '<tr><td>Смета объекта</td><td class="num">' + money(o.contract) + '</td><td></td></tr>' +
@@ -1298,7 +1308,7 @@ var pendingPhotos = [];
 
   function tabMat(o, t) {
     var rows = (o.materials || []).map(function (m) {
-      return '<tr><td>' + esc(m.name) + '</td><td class="num">' + n(m.qty) + '</td><td class="num">' + money(m.price) + '</td><td class="num">' + money(n(m.qty) * n(m.price)) + '</td><td class="num"><button class="del" data-del="mat:' + m.id + '" title="Удалить">×</button></td></tr>';
+      return '<tr><td><b>' + esc(m.name) + '</b>' + byLine(m.by, m.byPosition) + '</td><td class="num">' + n(m.qty) + '</td><td class="num">' + money(m.price) + '</td><td class="num">' + money(n(m.qty) * n(m.price)) + '</td><td class="num"><button class="del" data-del="mat:' + m.id + '" title="Удалить">×</button></td></tr>';
     }).join('');
     return ((o.materials || []).length
       ? '<table><tr><th>Материал</th><th class="num">Кол-во</th><th class="num">Цена</th><th class="num">Сумма</th><th></th></tr>' + rows + '<tr class="total"><td colspan="3">Итого материалов</td><td class="num">' + money(t.mat) + '</td><td></td></tr></table>'
@@ -1338,7 +1348,7 @@ var pendingPhotos = [];
         '<div class="obj-brigades">' + others.map(function (b) { return brigadeCard(b, true); }).join('') + '</div></div>';
     }
     var rows = (o.labor || []).map(function (l) {
-      return '<tr><td>' + esc(l.name) + '</td><td class="num">' + money(l.amount) + '</td><td class="num"><button class="del" data-del="lab:' + l.id + '" title="Удалить">×</button></td></tr>';
+      return '<tr><td>' + esc(l.name) + byLine(l.by, l.byPosition) + '</td><td class="num">' + money(l.amount) + '</td><td class="num"><button class="del" data-del="lab:' + l.id + '" title="Удалить">×</button></td></tr>';
     }).join('');
     return '<div class="obj-brigades-block"><h2 class="obj-lab-h">Бригады на объекте</h2>' + brigadesHtml + '</div>' + othersHtml +
       '<h2 class="obj-lab-h">Работы и выплаты</h2>' +
@@ -1465,7 +1475,7 @@ var pendingPhotos = [];
     var canDel = !isBrigade();
     var grid = (o.photos || []).map(function (p) {
       return '<div class="photo"><img src="' + esc(p.src) + '" alt="' + esc(p.comment || 'Фото объекта') + '" title="Открыть фото" tabindex="0" role="button">' +
-        '<div class="cap"><b>' + esc(p.comment || 'Без комментария') + '</b><span>' + esc(p.date) + (p.author ? ' · ' + esc(p.author) : '') + '</span>' +
+        '<div class="cap"><b>' + esc(p.comment || 'Без комментария') + '</b><span>' + esc(p.date) + (p.author ? ' · ' + esc(p.author) : '') + (p.authorPosition ? ' · ' + esc(p.authorPosition) : '') + '</span>' +
         (canDel ? '<button class="del" style="float:right" data-del="photo:' + p.id + '" title="Удалить">×</button>' : '') + '</div></div>';
     }).join('');
     return ((o.photos || []).length ? '<div class="photo-hint">Нажмите на фото, чтобы открыть его крупно</div><div class="photos">' + grid + '</div>' : '<div class="empty">Фотоотчётов пока нет</div>') +
@@ -1541,7 +1551,7 @@ var pendingPhotos = [];
       try {
         if (mode === 'server') { var r = await api('POST', '/api/objects', p); data.objects.unshift(r.object); }
         else {
-          data.objects.unshift({ id: uid(), name: p.name, client: p.client, contract: p.contract, status: p.status, created: new Date().toLocaleDateString('ru-RU'), materials: [], labor: [], payments: [], photos: [], stages: [] });
+          data.objects.unshift({ id: uid(), name: p.name, client: p.client, contract: p.contract, status: p.status, created: new Date().toLocaleDateString('ru-RU'), materials: [], labor: [], payments: [], photos: [], stages: [], createdByName: me.name, createdByPosition: me.position || '' });
         }
         ok++;
       } catch (e) { errs.push(e.message); }
@@ -1719,7 +1729,7 @@ var pendingPhotos = [];
         if (t.status !== 'written') acts += '<button type="button" class="btn small danger" data-tool-act="' + t.id + '|writeoff">Списать</button>';
         acts += '<button type="button" class="del" data-del-tool="' + t.id + '" title="Удалить">×</button>';
       }
-      return '<tr><td><b>' + esc(t.name) + '</b>' + ((t.serial || t.category) ? '<div class="muted" style="font-size:12px">' + [t.serial ? 'S/N ' + esc(t.serial) : '', t.category ? esc(t.category) : ''].filter(Boolean).join(' · ') + '</div>' : '') + '</td>' +
+      return '<tr><td><b>' + esc(t.name) + '</b>' + ((t.serial || t.category) ? '<div class="muted" style="font-size:12px">' + [t.serial ? 'S/N ' + esc(t.serial) : '', t.category ? esc(t.category) : ''].filter(Boolean).join(' · ') + '</div>' : '') + byLine(t.createdByName || (t.history && t.history[0] && t.history[0].by), t.createdByPosition || (t.history && t.history[0] && t.history[0].byPosition)) + '</td>' +
         '<td>' + loc + (t.holder ? '<div class="muted" style="font-size:12px">у ' + esc(t.holder) + '</div>' : '') + '</td>' +
         '<td><span class="pill ' + sm[1] + '">' + sm[0] + '</span></td><td>' + due + '</td>' +
         (canEdit ? '<td><div class="tool-actions">' + acts + '</div></td>' : '') + '</tr>';
@@ -1760,6 +1770,7 @@ var pendingPhotos = [];
       var next = t.status === 'new' ? ['doing', 'Взять в работу'] : t.status === 'doing' ? ['done', 'Готово'] : ['new', 'Вернуть в новые'];
       return '<div class="task-row"><div class="task-main"><div class="task-title">' + esc(t.title) + '</div>' +
         '<div class="muted" style="font-size:12.5px">' + (t.objectId && obj(t.objectId) ? esc(obj(t.objectId).name) : 'без объекта') + (t.assignee ? ' · ' + esc(t.assignee) : ' · исполнитель не указан') + (t.due ? ' · до <span class="' + (isOver ? 'stage-due over' : 'stage-due') + '">' + fmtDate(t.due) + (isOver ? ' — просрочено' : '') + '</span>' : '') + '</div>' +
+        (t.createdBy ? '<div class="muted" style="font-size:12px">Добавил: ' + esc(t.createdBy) + (t.createdByPosition ? ' · ' + esc(t.createdByPosition) : '') + (t.statusBy ? ' · статус: ' + esc(t.statusBy) : '') + '</div>' : '') +
         (t.note ? '<div class="muted" style="font-size:12px">' + esc(t.note) + '</div>' : '') + '</div>' +
         '<span class="pill ' + sm[1] + '">' + sm[0] + '</span>' +
         '<div class="task-actions"><button type="button" class="btn small ghost-dark" data-task-next="' + t.id + '|' + next[0] + '">' + next[1] + '</button>' +
@@ -1863,10 +1874,10 @@ var pendingPhotos = [];
     setTimeout(function () { URL.revokeObjectURL(link.href); }, 2000);
   }
 
-  async function openAudit() { try { priceData = await api('GET', '/api/audit'); state.view = 'audit'; render(); } catch (e) { toast(e.message); } }
+  async function openAudit() { try { auditData = await api('GET', '/api/audit'); state.view = 'audit'; render(); } catch (e) { toast(e.message); } }
   function auditView() {
-    var ents = (priceData && priceData.entries) || [];
-    var rows = ents.map(function (x) { return '<tr><td>' + new Date(x.at).toLocaleString('ru-RU') + '</td><td>' + esc(x.userName) + '</td><td>' + esc(x.role) + '</td><td>' + esc(x.method) + ' ' + esc(x.path) + '</td></tr>'; }).join('');
+    var ents = (auditData && auditData.entries) || [];
+    var rows = ents.map(function (x) { return '<tr><td>' + new Date(x.at).toLocaleString('ru-RU') + '</td><td>' + esc(x.userName || '—') + (x.userPosition ? '<div class="muted" style="font-size:11.5px">' + esc(x.userPosition) + '</div>' : '') + '</td><td>' + esc(ROLE_LABEL[x.role] || x.role || '') + '</td><td>' + esc(x.title || ((x.method || '') + ' ' + (x.path || ''))) + '</td></tr>'; }).join('');
     var tfa = me && me.telegramChatId ? (me.twofa ? 'Двухфакторный вход включён' : 'Двухфакторный вход выключен') : 'Чтобы включить 2FA, укажите Telegram chat ID в профиле.';
     return '<button class="back" data-act="audit-back">← Все объекты</button>' +
       '<div class="page-head"><div><h1>Безопасность и журнал действий</h1><p class="sub">Кто и что менял в компании. Вход ограничен: 5 неверных паролей — блокировка на 10 минут.</p></div></div>' +
@@ -1874,6 +1885,64 @@ var pendingPhotos = [];
       '<div class="panel"><div class="muted" style="font-size:13px;margin-bottom:8px">' + esc(tfa) + '</div><button type="button" class="btn small" data-act="twofa-toggle">' + (me && me.twofa ? 'Выключить 2FA' : 'Включить 2FA') + '</button>' +
       ' <button type="button" class="btn small ghost-dark" data-act="export-data">Скачать данные (JSON)</button> <button type="button" class="btn small danger" data-act="delete-company">Удалить компанию</button></div>' +
       (rows ? '<div class="panel"><div class="table-scroll"><table><tr><th>Когда</th><th>Кто</th><th>Роль</th><th>Действие</th></tr>' + rows + '</table></div></div>' : '<div class="panel"><div class="empty">Записей пока нет.</div></div>');
+  }
+
+  var CHANGE_LABELS = {
+    material_add: 'Добавлен материал', labor_add: 'Добавлена работа бригады', payment_add: 'Добавлена оплата', stage_add: 'Добавлен этап',
+    photo_add: 'Добавлены фото', task_add: 'Создана задача', task_status: 'Изменён статус задачи', tool_add: 'Добавлен инструмент',
+    tool_action: 'Действие с инструментом', stock_in: 'Приход на склад', stock_writeoff: 'Списание на объект', stock_defect: 'Списание в брак',
+    object_create: 'Создан объект', object_edit: 'Изменён объект'
+  };
+  function demoHistoryEntries(objectId) {
+    var all = (window.impulseEvents ? window.impulseEvents() : []), out = [];
+    all.forEach(function (e) {
+      if (e.mode !== 'demo' || !CHANGE_LABELS[e.n]) return;
+      var m = e.m || {};
+      if (objectId && m.objectId !== objectId) return;
+      var title = CHANGE_LABELS[e.n], parts = [];
+      if (m.name) parts.push('«' + m.name + '»');
+      if (m.title) parts.push('«' + m.title + '»');
+      if (m.amount !== undefined && m.amount !== null) parts.push(String(m.amount));
+      if (m.count) parts.push(m.count + ' шт.');
+      if (m.status) parts.push('статус: ' + m.status);
+      if (parts.length) title += ' ' + parts.join(' · ');
+      out.push({ at: e.t, title: title, userName: me ? me.name : 'Демо-пользователь', userPosition: me ? (me.position || '') : '', role: me ? me.role : 'owner', objectId: m.objectId || '' });
+    });
+    return out.reverse();
+  }
+  function historyRow(x) {
+    var who = x.userName || '—'; if (x.userPosition) who += ' · ' + x.userPosition;
+    var role = ROLE_LABEL[x.role] || x.role || '';
+    var title = x.title || (((x.method || '') + ' ' + (x.path || '')).trim() || 'Действие');
+    var dt = x.at ? new Date(x.at).toLocaleString('ru-RU') : '';
+    return '<div class="history-row"><div class="history-when">' + esc(dt) + '</div><div class="history-main"><b>' + esc(title) + '</b><div class="muted">Кто: ' + esc(who) + (role && !x.userPosition ? ' · ' + esc(role) : '') + '</div></div></div>';
+  }
+  async function openHistory() {
+    closeDrawer();
+    if (mode === 'demo') { state.view = 'history'; render(); return; }
+    try { auditData = await api('GET', '/api/audit'); state.view = 'history'; render(); } catch (e) { toast(e.message); }
+  }
+  function historyView() {
+    var entries = mode === 'demo' ? demoHistoryEntries() : ((auditData && auditData.entries) || []);
+    var rows = entries.map(historyRow).join('');
+    return '<button class="back" data-act="history-back">← Все объекты</button>' +
+      '<div class="page-head"><div><h1>История изменений</h1><p class="sub">Кто добавлял и менял данные. ' + (mode === 'demo' ? 'В демо-режиме история хранится в этом браузере.' : 'Последние 300 действий компании.') + '</p></div></div>' +
+      (rows ? '<div class="panel"><div class="history-list">' + rows + '</div></div>' : '<div class="panel"><div class="empty">Изменений пока нет. Добавьте материал, оплату, этап, задачу или фото — здесь появится автор и время.</div></div>');
+  }
+  async function loadObjectHistory(oid) {
+    objHistoryFor = oid;
+    if (mode === 'demo') { objHistory = demoHistoryEntries(oid); if (state.view === 'obj' && state.tab === 'history') render(); return; }
+    try { var d = await api('GET', '/api/audit?objectId=' + encodeURIComponent(oid)); objHistory = d.entries || []; }
+    catch (e) { objHistory = []; toast(e.message); }
+    if (state.view === 'obj' && state.tab === 'history') render();
+  }
+  function tabHistory(o) {
+    var entries = (objHistoryFor === o.id && Array.isArray(objHistory)) ? objHistory : [];
+    var hint = mode === 'demo'
+      ? 'В демо-аккаунте автор изменений — ' + esc(me ? me.name : 'Демо') + (me && me.position ? ' (' + esc(me.position) + ')' : '') + '.'
+      : 'Здесь отображаются добавления и изменения по этому объекту.';
+    return '<div class="obj-history"><p class="muted" style="margin-top:0;font-size:13px">' + hint + '</p>' +
+      (entries.length ? '<div class="history-list">' + entries.map(historyRow).join('') + '</div>' : '<div class="empty">По этому объекту ещё нет записей. Добавьте материал, оплату, этап или фото — здесь появится, кто это сделал.</div>') + '</div>';
   }
 
   async function openTrash() { try { trashData = await api('GET', '/api/trash'); state.view = 'trash'; render(); } catch (e) { toast(e.message); } }
@@ -1992,9 +2061,13 @@ var pendingPhotos = [];
 
   function openProfile() {
     if (mode !== 'server' || !me) return;
+    var pfn = me.firstName || String(me.name || '').split(' ')[0] || '';
+    var pln = me.lastName || String(me.name || '').split(' ').slice(1).join(' ') || '';
     var m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = '<div class="sheet"><h2>Профиль</h2><form id="profileForm">' +
-      '<div class="field-row"><label class="lbl">Имя</label><input name="name" value="' + esc(me.name) + '" required></div>' +
+      '<div class="field-row"><label class="lbl">Имя</label><input name="firstName" value="' + esc(pfn) + '" required autocomplete="given-name"></div>' +
+      '<div class="field-row"><label class="lbl">Фамилия</label><input name="lastName" value="' + esc(pln) + '" required autocomplete="family-name"></div>' +
+      '<div class="field-row"><label class="lbl">Должность</label><input name="position" value="' + esc(me.position || '') + '" required placeholder="Прораб, директор, менеджер" autocomplete="organization-title"></div>' +
       '<div class="field-row"><label class="lbl">Телефон (логин) — ' + (me.phoneVerified ? 'подтверждён' : 'не подтверждён') + '</label><input value="' + esc(me.phone) + '" disabled></div>' +
       '<div class="field-row"><label class="lbl">Telegram chat ID для уведомлений</label><input name="telegramChatId" inputmode="numeric" value="' + esc(me.telegramChatId || '') + '" placeholder="например, 123456789">' +
       '<div class="auth-hint" style="margin-top:4px">Напишите @userinfobot в Telegram — он пришлёт ваш числовой ID. Пустое поле — уведомления выключены.</div>' +
@@ -2031,7 +2104,7 @@ var pendingPhotos = [];
     $('#profileForm', m).addEventListener('submit', async function (e) {
       e.preventDefault();
       var fd = new FormData(e.target);
-      var payload = { name: fd.get('name'), telegramChatId: String(fd.get('telegramChatId') || '').trim() };
+      var payload = { firstName: fd.get('firstName'), lastName: fd.get('lastName'), position: fd.get('position'), telegramChatId: String(fd.get('telegramChatId') || '').trim() };
       if (fd.get('newPassword')) { payload.currentPassword = fd.get('currentPassword') || ''; payload.newPassword = fd.get('newPassword'); }
       try {
         var r = await api('POST', '/api/account', payload);
@@ -2047,7 +2120,7 @@ var pendingPhotos = [];
   }
   function teamView() {
     var users = (team.users || []).map(function (u) {
-      return '<tr><td>' + esc(u.name) + (u.id === me.id ? ' <span class="muted">(вы)</span>' : '') + '</td><td class="muted">' + esc(u.phone) + '</td><td>' + (ROLE_LABEL[u.role] || u.role) + '</td>' +
+      return '<tr><td>' + esc(u.name) + (u.id === me.id ? ' <span class="muted">(вы)</span>' : '') + '</td><td>' + esc(u.position || '—') + '</td><td class="muted">' + esc(u.phone) + '</td><td>' + (ROLE_LABEL[u.role] || u.role) + '</td>' +
         '<td class="num">' + (u.id === me.id ? '' : '<button type="button" class="del" data-remove-user="' + u.id + '" title="Удалить сотрудника">×</button>') + '</td></tr>';
     }).join('');
     var inv = (team.invites || []).map(function (i) {
@@ -2063,7 +2136,7 @@ var pendingPhotos = [];
       : '<div class="panel" style="margin-top:14px"><h2>Доступ заказчика</h2><p class="muted">На любом тарифе — 1 бесплатный аккаунт заказчика (только просмотр). Приглашение создаётся в карточке объекта кнопкой «Доступ заказчика».</p><div id="inviteList" style="margin-top:14px">' + (inv || '<div class="empty">Активных кодов нет</div>') + '</div></div>';
     return '<button class="back" data-act="team-back">← Все объекты</button>' +
       '<div class="page-head"><div><h1>Команда</h1><p class="sub">Сотрудники компании «' + esc(company ? company.name : '') + '»</p></div></div>' +
-      '<div class="panel"><table><tr><th>Имя</th><th>Телефон</th><th>Роль</th><th></th></tr>' + users + '</table></div>' + invitePanel;
+      '<div class="panel"><table><tr><th>Имя</th><th>Должность</th><th>Телефон</th><th>Роль</th><th></th></tr>' + users + '</table></div>' + invitePanel;
   }
 
   function assistantNorm(v) { return String(v || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim(); }
@@ -2255,8 +2328,9 @@ var pendingPhotos = [];
       if (hasMod('tools')) tabItems.push(['tools', 'Инструменты']);
       tabItems.push(['docs', 'Документы']);
       tabItems.push(['chat', 'Комментарии']);
+      tabItems.push(['history', 'История']);
       add('↳ ' + cur.name, function () { render(); }, false);
-      tabItems.forEach(function (t) { add('    ' + t[1], function () { state.tab = t[0]; render(); if (t[0] === 'tools' && !toolsData) { api('GET', '/api/tools').then(function (d) { toolsData = d; render(); }, function (e) { toast(e.message); }); } if (t[0] === 'lab' && !staffData) { api('GET', '/api/staff').then(function (d) { staffData = d; render(); }, function (e) { toast(e.message); }); } }, state.tab === t[0]); });
+      tabItems.forEach(function (t) { add('    ' + t[1], function () { state.tab = t[0]; render(); if (t[0] === 'tools' && !toolsData) { api('GET', '/api/tools').then(function (d) { toolsData = d; render(); }, function (e) { toast(e.message); }); } if (t[0] === 'lab' && !staffData) { api('GET', '/api/staff').then(function (d) { staffData = d; render(); }, function (e) { toast(e.message); }); } if (t[0] === 'history') loadObjectHistory(state.id); }, state.tab === t[0]); });
       items.push({ divider: 'Остальные разделы' });
     }
     group('Объекты и отчёты');
@@ -2274,6 +2348,7 @@ var pendingPhotos = [];
       if (hasMod('tasks')) add('Задачи', openTasks, state.view === 'tasks');
       if (hasMod('docs')) add('База знаний', openDocs, state.view === 'docs');
       add('Уведомления' + (notifUnread ? ' · ' + notifUnread : ''), openNotifications, state.view === 'notifications');
+      add('История изменений', openHistory, state.view === 'history');
     }
     group('Деньги');
     if (me && me.role !== 'client') {
@@ -2506,6 +2581,7 @@ var pendingPhotos = [];
     else if (state.view === 'plan') html = planView();
     else if (state.view === 'report') html = reportView();
     else if (state.view === 'reminders') html = remindersView();
+    else if (state.view === 'history') html = historyView();
     else if (state.view === 'list') html = listView();
     else html = objView(obj(state.id));
     if (offline) html = offlineBanner() + html;
@@ -2782,6 +2858,7 @@ var pendingPhotos = [];
       } catch (e) { toast(e.message); }
     });
     var auditback = $('[data-act="audit-back"]'); if (auditback) auditback.addEventListener('click', function () { state.view = 'list'; render(); });
+    var historyback = $('[data-act="history-back"]'); if (historyback) historyback.addEventListener('click', function () { state.view = 'list'; render(); });
     var tbat = $('[data-act="twofa-toggle"]'); if (tbat) tbat.addEventListener('click', async function () {
       try { await api('POST', '/api/2fa', { enable: !(me && me.twofa) }); await loadState(); await openAudit(); toast(me.twofa ? '2FA включён' : '2FA выключен'); } catch (err) { toast(err.message); }
     });
@@ -2816,7 +2893,7 @@ var pendingPhotos = [];
     var skback = $('[data-act="stock-back"]'); if (skback) skback.addEventListener('click', function () { state.view = 'list'; render(); });
     var sif = $('#stockInForm'); if (sif) sif.addEventListener('submit', async function (e) {
       e.preventDefault(); var fd = new FormData(sif);
-      try { await api('POST', '/api/stock/in', { name: fd.get('name'), unit: fd.get('unit'), qty: Number(fd.get('qty')), price: Number(fd.get('price')) || 0 }); await openStock(); trackEvent('stock_in'); toast('Приход оформлен'); }
+      try { await api('POST', '/api/stock/in', { name: fd.get('name'), unit: fd.get('unit'), qty: Number(fd.get('qty')), price: Number(fd.get('price')) || 0 }); await openStock(); trackEvent('stock_in', { name: String(fd.get('name')), qty: Number(fd.get('qty')) }); toast('Приход оформлен'); }
       catch (err) { toast(err.message); }
     });
     var mimp = $('#matImport'); if (mimp) mimp.addEventListener('change', function () {
@@ -2833,23 +2910,23 @@ var pendingPhotos = [];
     });
     var sof = $('#stockOutForm'); if (sof) sof.addEventListener('submit', async function (e) {
       e.preventDefault(); var fd = new FormData(sof);
-      try { await api('POST', '/api/stock/writeoff', { itemId: fd.get('itemId'), objectId: fd.get('objectId'), qty: Number(fd.get('qty')) }); await loadState(); await openStock(); trackEvent('stock_writeoff'); toast('Списано на объект'); }
+      try { await api('POST', '/api/stock/writeoff', { itemId: fd.get('itemId'), objectId: fd.get('objectId'), qty: Number(fd.get('qty')) }); await loadState(); await openStock(); trackEvent('stock_writeoff', { objectId: String(fd.get('objectId') || ''), qty: Number(fd.get('qty')) }); toast('Списано на объект'); }
       catch (err) { toast(err.message); }
     });
     $$('[data-stock-defect]').forEach(function (b) { b.addEventListener('click', async function () {
       var q = prompt('Сколько списать в брак?'); if (!q) return;
-      try { await api('POST', '/api/stock/defect', { itemId: b.getAttribute('data-stock-defect'), qty: Number(q.replace(',', '.')) }); await openStock(); trackEvent('stock_defect'); toast('Списано в брак'); }
+      try { await api('POST', '/api/stock/defect', { itemId: b.getAttribute('data-stock-defect'), qty: Number(q.replace(',', '.')) }); await openStock(); trackEvent('stock_defect', { qty: Number(q.replace(',', '.')) }); toast('Списано в брак'); }
       catch (err) { toast(err.message); }
     }); });
     var tkback = $('[data-act="tasks-back"]'); if (tkback) tkback.addEventListener('click', function () { state.view = 'list'; render(); });
     var tkf = $('#taskForm'); if (tkf) tkf.addEventListener('submit', async function (e) {
       e.preventDefault(); var fd = new FormData(tkf);
-      try { await api('POST', '/api/tasks', { title: fd.get('title'), objectId: fd.get('objectId') || '', assignee: fd.get('assignee') || '', due: fd.get('due') || '' }); await openTasks(); trackEvent('task_add'); toast('Задача поставлена'); }
+      try { await api('POST', '/api/tasks', { title: fd.get('title'), objectId: fd.get('objectId') || '', assignee: fd.get('assignee') || '', due: fd.get('due') || '' }); await openTasks(); trackEvent('task_add', { name: String(fd.get('title')), objectId: String(fd.get('objectId') || '') }); toast('Задача поставлена'); }
       catch (err) { toast(err.message); }
     });
     $$('[data-task-next]').forEach(function (b) { b.addEventListener('click', async function () {
       var pr = b.getAttribute('data-task-next').split('|');
-      try { await api('POST', '/api/tasks/' + pr[0] + '/status', { status: pr[1] }); await openTasks(); trackEvent('task_status', { status: pr[1] }); toast('Статус задачи изменён'); }
+      try { var tsk = ((tasksData && tasksData.tasks) || []).filter(function (x) { return x.id === pr[0]; })[0]; await api('POST', '/api/tasks/' + pr[0] + '/status', { status: pr[1] }); await openTasks(); trackEvent('task_status', { status: pr[1], title: tsk ? tsk.title : '', objectId: tsk ? (tsk.objectId || '') : '' }); toast('Статус задачи изменён'); }
       catch (err) {
         if (err.offline) {
           offline = true;
@@ -2865,14 +2942,14 @@ var pendingPhotos = [];
     var tlbk = $('[data-act="tools-back"]'); if (tlbk) tlbk.addEventListener('click', function () { state.view = 'list'; render(); });
     var tlf = $('#toolForm'); if (tlf) tlf.addEventListener('submit', async function (e) {
       e.preventDefault(); var fd = new FormData(tlf);
-      try { await api('POST', '/api/tools', { name: fd.get('name'), serial: fd.get('serial'), category: fd.get('category'), locationId: fd.get('locationId') || '', dueCheck: fd.get('dueCheck') || '' }); await openTools(); trackEvent('tool_add'); toast('Инструмент добавлен'); }
+      try { await api('POST', '/api/tools', { name: fd.get('name'), serial: fd.get('serial'), category: fd.get('category'), locationId: fd.get('locationId') || '', dueCheck: fd.get('dueCheck') || '' }); await openTools(); trackEvent('tool_add', { name: String(fd.get('name')) }); toast('Инструмент добавлен'); }
       catch (err) { toast(err.message); }
     });
     $$('[data-tool-act]').forEach(function (b) { b.addEventListener('click', async function () {
       var pr = b.getAttribute('data-tool-act').split('|'), id = pr[0], act = pr[1], payload = { action: act };
       if (act === 'issue') { toolIssueModal(id); return; }
       if (act === 'writeoff' && !confirm('Списать инструмент? Он останется в истории.')) return;
-      try { await api('POST', '/api/tools/' + id + '/action', payload); await openTools(); trackEvent('tool_action', { action: act }); toast('Готово'); }
+      try { var tl = ((toolsData && toolsData.tools) || []).filter(function (x) { return x.id === id; })[0]; await api('POST', '/api/tools/' + id + '/action', payload); await openTools(); trackEvent('tool_action', { action: act, name: tl ? tl.name : '' }); toast('Готово'); }
       catch (err) { toast(err.message); }
     }); });
     $$('[data-del-tool]').forEach(function (b) { b.addEventListener('click', async function () {
@@ -3026,25 +3103,25 @@ var pendingPhotos = [];
     try {
       if (kind === 'mat') {
         if (!fd.get('name')) return;
-        o.materials.push({ id: uid(), name: fd.get('name'), qty: n(fd.get('qty')), price: n(fd.get('price')), stageId: fd.get('stageId') || '' });
+        o.materials.push({ id: uid(), name: fd.get('name'), qty: n(fd.get('qty')), price: n(fd.get('price')), stageId: fd.get('stageId') || '', by: me.name, byPosition: me.position || '', createdAt: new Date().toISOString() });
         await persist(o);
-        trackEvent('material_add');
+        trackEvent('material_add', { objectId: o.id, name: String(fd.get('name')) });
       } else if (kind === 'lab') {
         if (!fd.get('name')) return;
-        o.labor.push({ id: uid(), name: fd.get('name'), amount: n(fd.get('amount')), stageId: fd.get('stageId') || '' });
+        o.labor.push({ id: uid(), name: fd.get('name'), amount: n(fd.get('amount')), stageId: fd.get('stageId') || '', by: me.name, byPosition: me.position || '', createdAt: new Date().toISOString() });
         await persist(o);
-        trackEvent('labor_add');
+        trackEvent('labor_add', { objectId: o.id, name: String(fd.get('name')) });
       } else if (kind === 'pay') {
         if (!n(fd.get('amount'))) return;
-        o.payments.push({ id: uid(), amount: n(fd.get('amount')), date: new Date().toLocaleDateString('ru-RU') });
+        o.payments.push({ id: uid(), amount: n(fd.get('amount')), date: new Date().toLocaleDateString('ru-RU'), by: me.name, byPosition: me.position || '', createdAt: new Date().toISOString() });
         await persist(o);
-        trackEvent('payment_add');
+        trackEvent('payment_add', { objectId: o.id, amount: n(fd.get('amount')) });
       } else if (kind === 'stage') {
         if (!fd.get('name')) return;
         if (!Array.isArray(o.stages)) o.stages = [];
-        o.stages.push({ id: uid(), name: String(fd.get('name')).trim(), status: 'todo', due: fd.get('due') ? String(fd.get('due')) : '', budget: Math.max(0, n(fd.get('budget'))) });
+        o.stages.push({ id: uid(), name: String(fd.get('name')).trim(), status: 'todo', due: fd.get('due') ? String(fd.get('due')) : '', budget: Math.max(0, n(fd.get('budget'))), by: me.name, byPosition: me.position || '', createdAt: new Date().toISOString() });
         await persist(o);
-        trackEvent('stage_add');
+        trackEvent('stage_add', { objectId: o.id, name: String(fd.get('name')).trim() });
       } else if (kind === 'photocomment') {
         if (!pendingPhotos.length) return;
         var comment = fd.get('comment') || '';
@@ -3062,18 +3139,18 @@ var pendingPhotos = [];
             }
           }
           if (mode === 'server') {
-            o.photos.push({ id: localPhotoId, clientId: localPhotoId, src: src, comment: comment, date: new Date().toLocaleDateString('ru-RU') });
+            o.photos.push({ id: localPhotoId, clientId: localPhotoId, src: src, comment: comment, date: new Date().toLocaleDateString('ru-RU'), author: me.name, authorPosition: me.position || '' });
             queueOffline('POST', '/api/objects/' + o.id + '/photos', { src: src, comment: comment, clientId: localPhotoId }, 'Фото', localPhotoId);
             writeOfflineCache();
           } else {
-            o.photos.push({ id: localPhotoId, src: src, comment: comment, date: new Date().toLocaleDateString('ru-RU') });
+            o.photos.push({ id: localPhotoId, src: src, comment: comment, date: new Date().toLocaleDateString('ru-RU'), author: me.name, authorPosition: me.position || '' });
             lsSet(KEY, JSON.stringify(data));
           }
           added++;
         }
         pendingPhotos = [];
         doneMsg = added ? ('Добавлено фото: ' + added + (failed.length ? ' · не удалось: ' + failed.length : '')) : (failed[0] || 'Не удалось добавить фото');
-        if (added) { trackEvent('photo_add', { count: added, demo: mode === 'demo' }); if (mode === 'demo') demoMarkStep('photo'); }
+        if (added) { trackEvent('photo_add', { count: added, demo: mode === 'demo', objectId: o.id }); if (mode === 'demo') demoMarkStep('photo'); }
       }
       render();
       toast(doneMsg);
@@ -3121,7 +3198,7 @@ var pendingPhotos = [];
       var patch = { name: String(fd.get('name') || '').trim(), client: String(fd.get('client') || '').trim(), contract: n(fd.get('contract')), status: fd.get('status') || 'work', payDue: String(fd.get('payDue') || ''), branch: String(fd.get('branch') || '').trim() };
       try {
         if (mode === 'server') { var r = await api('PUT', '/api/objects/' + o.id, Object.assign({}, o, patch)); Object.assign(o, r.object); }
-        else { Object.assign(o, patch); lsSet(KEY, JSON.stringify(data)); }
+        else { Object.assign(o, patch); o.updatedBy = me.name; o.updatedByPosition = me.position || ''; o.updatedAt = new Date().toISOString(); lsSet(KEY, JSON.stringify(data)); trackEvent('object_edit', { objectId: o.id, name: o.name }); }
         close(); render(); toast('Сохранено');
       } catch (err) { toast(err.message); }
     });
@@ -3152,9 +3229,10 @@ var pendingPhotos = [];
           var r = await api('POST', '/api/objects', payload);
           created = r.object;
         } else {
-          created = { id: uid(), name: payload.name, client: payload.client, contract: payload.contract, status: payload.status, payDue: payload.payDue, created: new Date().toLocaleDateString('ru-RU'), materials: [], labor: [], payments: [], photos: [], stages: [] };
+          created = { id: uid(), name: payload.name, client: payload.client, contract: payload.contract, status: payload.status, payDue: payload.payDue, created: new Date().toLocaleDateString('ru-RU'), materials: [], labor: [], payments: [], photos: [], stages: [], createdByName: me.name, createdByPosition: me.position || '' };
         }
         data.objects.unshift(created); lsSet(KEY, JSON.stringify(data)); close();
+        if (mode === 'demo') trackEvent('object_create', { objectId: created.id, name: created.name });
         state.view = 'obj'; state.id = created.id; state.tab = 'overview'; render(); toast('Объект создан');
       } catch (err) { toast(err.message); }
     });
